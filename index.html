@@ -2870,6 +2870,174 @@
     .ff-actions .btn{ min-height:36px; font-size:13px; padding:5px 10px; }
     .ff-loupe{ width:96px; height:96px; }
   }
+  /* ============================================================
+     UNIFIED MINIMAL DARK MOBILE UI (pure black + orange + blue)
+     + Sticky top-right X on report, HD replay overlay toggle,
+       collapsed details fold, >50MB AI share dialog.
+     ============================================================ */
+  :root{
+    --bg:#07090D !important; --card:#0F131B !important; --ink:#F3F7FC !important;
+    --deep:#FFFFFF !important; --muted:#97A8BE !important;
+    --cta:#2E9BFF !important; --cta-dark:#1B77CC !important; --border:#232C3B !important;
+    --orange:#FF8A1F !important; --green:#35E065 !important; --yellow:#FFD95E !important;
+    --amber:#FFB020 !important; --red:#FF5454 !important;
+  }
+  body{ background:#07090D !important; color:#F3F7FC !important; }
+  header.intro h1{ color:#fff !important; }
+  header.intro p{ color:#97A8BE !important; font-size:13.5px !important; }
+  .live-pill{ background:#121824 !important; color:#EAF2FB !important; border-color:#263246 !important; }
+  .stage-card, .controls-card, .info-card, .upload-panel{
+    background:#0B0E14 !important; border-color:#222A38 !important; color:#F3F7FC !important;
+  }
+  .btn{
+    background:#151B26; border-color:#2D384D; color:#EAF2FB;
+    border-radius:12px; min-height:42px; font-weight:800;
+  }
+  .btn.primary{
+    background:linear-gradient(180deg,#FF9B3D 0%,#F57600 100%) !important;
+    border-color:#FF9B3D !important; color:#180B00 !important;
+  }
+  .btn.audit-zip-btn, .btn.ai-share-btn{
+    background:linear-gradient(180deg,#2E9BFF 0%,#1673D6 100%) !important;
+    border-color:#5DB2FF !important; color:#041226 !important; font-weight:900 !important;
+  }
+  .view-tools button{
+    background:rgba(12,16,24,.88) !important; border-color:#2F3B52 !important;
+    color:#EBF2FA !important; border-radius:999px !important;
+  }
+  .view-tools #quickMainBtn{
+    background:linear-gradient(180deg,#FF9B3D 0%,#F57600 100%) !important;
+    border-color:#FFB057 !important; color:#180B00 !important; font-weight:900 !important;
+  }
+  /* Minimal dark result sheet with sticky top-right X */
+  .result-sheet{
+    background:#090C12 !important; color:#F3F7FC !important;
+    border:1.5px solid #2A354A !important;
+    box-shadow:0 16px 48px rgba(0,0,0,.85) !important;
+    padding:0 12px 14px !important;
+  }
+  .result-sheet .result-head{
+    position:sticky; top:0; z-index:12;
+    background:rgba(9,12,18,.96) !important; backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    margin:0 -12px 10px !important; padding:10px 54px 10px 14px !important;
+    border-bottom:1px solid #1E2738 !important;
+    color:#F3F7FC !important;
+  }
+  .result-sheet .rscore{ color:#FFB020 !important; }
+  .result-sheet .rscore small{ color:#9FB2C9 !important; }
+  .result-sheet .rverdict{ color:#DCE6F2 !important; }
+  .result-sheet .route-chip{
+    background:#141B27 !important; border:1px solid #2C3950 !important; color:#EAF2FB !important;
+  }
+  .rclose-x{
+    position:absolute !important; top:10px !important; right:10px !important;
+    width:38px !important; height:38px !important; min-height:38px !important;
+    border-radius:50% !important; border:1.5px solid #3C4A64 !important;
+    background:#161D2B !important; color:#FFFFFF !important;
+    font-size:21px !important; font-weight:700 !important; line-height:1 !important;
+    display:inline-flex !important; align-items:center !important; justify-content:center !important;
+    padding:0 !important; z-index:15 !important; cursor:pointer;
+  }
+  .rclose-x:active{ background:#FF8A1F !important; color:#180B00 !important; border-color:#FF8A1F !important; }
+  .learn-close{
+    width:38px !important; height:38px !important; min-height:38px !important;
+    border-radius:50% !important; border:1.5px solid #3C4A64 !important;
+    background:#161D2B !important; color:#fff !important; font-size:21px !important;
+  }
+  .result-sheet .rsec{ border-color:#1D2636 !important; padding:8px 0 !important; }
+  .result-sheet .rsec-head{ color:#fff !important; font-size:14px !important; }
+  .result-sheet .rsec-head small{ color:#8DA0B8 !important; }
+  .result-sheet .result-sec-label{ color:#9FB2C9 !important; }
+  .result-sheet .traj-legend{ color:#9DB0C7 !important; }
+  .result-sheet .ricon{
+    background:#121824 !important; border:1px solid #243045 !important; color:#F3F7FC !important;
+  }
+  .result-sheet .ricon b{ color:#FFFFFF !important; }
+  .result-sheet .ricon small{ color:#90A3BA !important; }
+  .result-sheet .final-report{ color:#DCE6F2 !important; border-color:#1F2838 !important; }
+  .result-sheet .final-report h3{ color:#FFB020 !important; }
+  .result-sheet .fr-note, .result-sheet .fr-line{ color:#C2D1E4 !important; }
+  .result-sheet .rshare-note{ color:#9BB0C9 !important; font-size:12px !important; margin:6px 0 0 !important; }
+  .rsec-fold{
+    margin:8px 0 4px; border:1px solid #232E42; border-radius:12px; background:#0F141E; overflow:hidden;
+  }
+  .rsec-fold > summary{
+    list-style:none; cursor:pointer; padding:11px 14px; font-size:13.5px; font-weight:800;
+    color:#BFD0E6; display:flex; align-items:center; justify-content:space-between;
+  }
+  .rsec-fold > summary::-webkit-details-marker{ display:none; }
+  .rsec-fold[open] > summary{ border-bottom:1px solid #232E42; color:#FFB020; }
+  .rsec-fold .rsec-fold-body{ padding:10px 12px; }
+  .result-sheet .btn-row.sheet-actions{
+    position:sticky; bottom:0; z-index:10;
+    background:rgba(9,12,18,.95) !important; border-top:1px solid #1E2738 !important;
+    margin:8px -12px -14px !important; padding:8px 12px max(10px, env(safe-area-inset-bottom)) !important;
+    gap:7px !important;
+  }
+  /* HD Replay box */
+  .post-replay{ background:#0D121B !important; border:1px solid #253147 !important; }
+  .post-replay .pr-stage{ position:relative; background:#000; border-radius:10px; overflow:hidden; }
+  .post-replay video#postHdVideo{
+    width:100%; max-height:46vh; display:block; background:#000; object-fit:contain;
+  }
+  .post-replay canvas#postOverlayCanvas{
+    position:absolute; inset:0; width:100%; height:100%; display:block; cursor:crosshair;
+  }
+  .post-replay .pr-hd-badge{
+    position:absolute; top:8px; left:8px; z-index:4; pointer-events:none;
+    background:rgba(7,9,13,.82); border:1px solid rgba(53,224,101,.6);
+    color:#8CFFB0; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;
+  }
+  .post-replay .pr-hd-badge.fallback{
+    border-color:rgba(255,176,32,.6); color:#FFD77A;
+  }
+  .post-replay .pr-controls .ov-btn{
+    border:1px solid #394863; background:#151C29; color:#D5E3F5; border-radius:999px;
+    padding:5px 11px; font-size:12px; font-weight:800; min-height:36px; white-space:nowrap;
+  }
+  .post-replay .pr-controls .ov-btn.active{
+    border-color:#2E9BFF; background:rgba(46,155,255,.22); color:#C9E6FF;
+  }
+  .post-replay .pr-controls .pr-share-btn{
+    border:1px solid #5DB2FF; background:rgba(46,155,255,.22); color:#D8ECFF; border-radius:999px;
+    padding:5px 11px; font-size:12px; font-weight:900; min-height:36px; white-space:nowrap;
+  }
+  .post-replay .pr-caption{ font-size:12.5px !important; padding:5px 9px !important; }
+  /* Audit >50MB share modal */
+  .share-sheet-bg{
+    position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.78);
+    display:flex; align-items:center; justify-content:center; padding:16px;
+  }
+  .share-sheet-bg[hidden]{ display:none !important; }
+  .share-sheet{
+    width:100%; max-width:420px; background:#0E131D; border:1.5px solid #2F3E58;
+    border-radius:16px; padding:16px; color:#F3F7FC; box-shadow:0 20px 60px rgba(0,0,0,.85);
+  }
+  .share-sheet h3{ margin:0 0 8px; font-size:16px; font-weight:900; color:#FFB020; }
+  .share-sheet p{ margin:0 0 12px; font-size:13px; line-height:1.55; color:#C4D4E8; }
+  .share-sheet .ss-btns{ display:flex; flex-direction:column; gap:8px; }
+  .share-sheet .ss-btns .btn{ width:100%; min-height:44px; font-size:14px; }
+  .stage-hint{ font-size:12.5px !important; padding:7px 11px !important; background:rgba(8,11,18,.82) !important; }
+  .standby-pill{
+    display:inline-flex; align-items:center; gap:5px;
+    background:rgba(255,176,32,.16); border:1px solid rgba(255,176,32,.5);
+    color:#FFE094; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;
+  }
+  @media (max-height:460px){
+    .post-replay video#postHdVideo{ max-height:42vh; }
+    .result-sheet .result-head{ padding:8px 50px 8px 12px !important; }
+    .rclose-x{ width:34px !important; height:34px !important; min-height:34px !important; top:7px !important; right:8px !important; }
+    .result-sheet .btn-row.sheet-actions{
+      flex-wrap:nowrap !important; padding:6px 10px !important; gap:6px !important;
+      margin:6px -12px -14px !important;
+    }
+    .result-sheet .btn-row.sheet-actions .btn{
+      min-height:36px !important; padding:5px 10px !important; font-size:12.5px !important;
+      flex:0 0 auto !important; white-space:nowrap !important;
+    }
+    .result-sheet .btn-row.sheet-actions .btn.grow{ flex:1 1 auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -3555,6 +3723,18 @@
   </div>
 </div>
 <canvas class="ff-loupe" id="ffLoupe" width="116" height="116" aria-hidden="true"></canvas>
+<div class="share-sheet-bg" id="auditShareBg" hidden role="dialog" aria-modal="true" aria-label="匯出／傳片選項">
+  <div class="share-sheet">
+    <h3 id="auditShareTitle">📤 傳片俾 AI 分析</h3>
+    <p id="auditShareMsg"></p>
+    <div class="ss-btns">
+      <button type="button" class="btn primary" id="ssVideoOnlyBtn">🎬 只傳 HD 原片</button>
+      <button type="button" class="btn audit-zip-btn" id="ssSplitBtn">📄 分開傳片＋JSON 數據</button>
+      <button type="button" class="btn" id="ssForceZipBtn">📦 照打包單一 ZIP</button>
+      <button type="button" class="btn" id="ssCancelBtn">取消</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -18484,83 +18664,62 @@
       '<div class="rhead-top">' +
       '<span class="route-chip"><span class="conf' + confCls +
         '"></span>' + routeLabel + '</span>' +
+      '<span class="standby-pill">⏸ 已暫停追蹤</span>' +
       reportOrientHtml() +
-      '<span class="rcompact">◎×' + (tel.notchEntries || 0) +
-        ' ⚡×' + (tel.outerAccelCount || 0) +
-        ' ↻' + (tel.outerOrbitLaps || 0).toFixed(1) + '</span>' +
       '</div>' +
       '<p class="rverdict">' + verdict + '</p>' +
       dualBanner +
-      '</div></div>' +
-      (postHtml
-        ? '<section class="rsec"><h2 class="rsec-head">播片講解' +
-          '<small>字幕跟住陀螺講點郁</small></h2>' + postHtml +
-          '</section>'
-        : '') +
-      '<section class="rsec"><h2 class="rsec-head">落點同數字</h2>' +
+      '</div>' +
+      '<button type="button" class="rclose-x" id="resultCloseBtn" aria-label="關閉報告">✕</button>' +
+      '</div>' +
+      (postHtml ? '<section class="rsec">' + postHtml + '</section>' : '') +
+      '<section class="rsec">' +
       '<div class="result-main">' +
       '<figure class="traj-map" style="margin:0">' +
-      '<figcaption class="result-sec-label">落點同軌跡</figcaption>' +
-      '<canvas id="trajCanvas" aria-label="立體場地模型（按參考片建立，唔係掃描）：碗形盤面、綠色加速帶、貓耳凹位、透明牆、落點同軌跡"></canvas>' +
-      '<p class="correct-hint" id="correctHint" hidden>直接撳上面 3D 盤面嘅正確落點位置（以你眼中為準，會即時重算同記住偏差）</p>' +
+      '<canvas id="trajCanvas" aria-label="3D 場地軌跡圖"></canvas>' +
+      '<p class="correct-hint" id="correctHint" hidden>直接點 3D 盤面修正落點</p>' +
       '<figcaption class="traj-legend">' +
-      '<i class="lg-route"></i>A 軌跡' +
-      (recs.length > 1 ? '<i class="lg-b"></i>B 軌跡<i class="lg-col"></i>碰撞' : '') +
+      '<i class="lg-route"></i>A' +
+      (recs.length > 1 ? '<i class="lg-b"></i>B<i class="lg-col"></i>撞' : '') +
       '<i class="lg-notch"></i>凹位' +
-      '<i class="lg-outer"></i>外圍加速' +
-      '<i class="lg-est"></i>估算' +
-      (r.userCorrected ? ' · 已套用用戶矯正✓'
-        : r.landingEst ? ' · 落點＝第一下掂盤（推算）'
-                       : ' · 落點＝第一下掂盤') +
+      '<i class="lg-outer"></i>加速' +
+      (r.userCorrected ? ' · ✓ 已矯正' : '') +
       '</figcaption></figure>' +
       '<div class="report-icons-wrap">' +
-      '<p class="result-sec-label">本局數字</p>' +
       '<section class="report-icons" aria-label="本局數字">' +
-      tile('notch', '×' + (tel.notchEntries || 0) +
-        (tel.notchGainPct !== null && tel.notchGainPct !== undefined
-          ? ' ' + (tel.notchGainPct >= 0 ? '+' : '') +
-            Math.round(tel.notchGainPct) + '%' : ''), '凹位加速') +
-      tile('bolt', '×' + (tel.outerAccelCount || 0) +
-        ((tel.nearOuterAccelCount || 0) > 0
-          ? ' · 近' + tel.nearOuterAccelCount : ''), '外圍加速') +
-      tile('orbit', (tel.outerOrbitLaps || 0).toFixed(1) + ' 圈' +
-        ((tel.cutInCount || 0) > 0 ? ' ↘' : ''), '繞圈') +
-      tile('gauge', (tel.outerAccelPeakSpeed || 0).toFixed(2),
-        '峰速 盤寬／秒') +
-      tile('clock', spinSec === null ? '—' : spinSec.toFixed(1) + ' 秒',
-        '轉動') +
+      tile('notch', '×' + (tel.notchEntries || 0), '凹位') +
+      tile('bolt', '×' + (tel.outerAccelCount || 0), '外圍加速') +
+      tile('orbit', (tel.outerOrbitLaps || 0).toFixed(1) + '圈', '繞圈') +
+      tile('gauge', (tel.outerAccelPeakSpeed || 0).toFixed(2), '峰速') +
+      tile('clock', spinSec === null ? '—' : spinSec.toFixed(1) + 's', '轉動') +
       '<div class="ricon">' + reportIcon('shield') +
-        '<span><b>' + qualityPct + '%</b><small>追蹤實測</small>' +
+        '<span><b>' + qualityPct + '%</b><small>實測</small>' +
         '<span class="quality-bar"><i style="width:' +
         qualityPct + '%"></i></span></span></div>' +
       '</section></div></div></section>' +
-      '<section class="rsec"><h2 class="rsec-head">詳細分析' +
-      '<small>全程精算，唔係即時估算</small></h2>' +
-      finalReportHtml(recs) + '</section>' +
-      '<section class="rsec"><h2 class="rsec-head">錄影同重播</h2>' +
-      '<div class="clip-box" id="clipBox"' +
-        (lastVideoUrl ? '' : ' hidden') + '>' +
-      '<h3>▶ 錄影檔（分享用）</h3>' +
+      (typeof biasBarHtml === 'function' ? biasBarHtml() : '') +
+      '<details class="rsec-fold">' +
+      '<summary><span>▸ 詳細分析同備份重播</span><small style="color:#8DA0B8;font-weight:600">可展開</small></summary>' +
+      '<div class="rsec-fold-body">' +
+      finalReportHtml(recs) +
+      '<div class="clip-box" id="clipBox"' + (lastVideoUrl ? '' : ' hidden') + '>' +
+      '<h3>▶ 錄影原檔</h3>' +
       '<video id="clipVideo" playsinline preload="metadata"' +
         (lastVideoUrl ? ' src="' + lastVideoUrl + '"' : '') +
         ' aria-label="今次發射錄影重播"></video>' +
       '<div class="play-bar" id="clipPlayBar"></div>' +
       '<div class="rate-row" id="clipRateRow"></div></div>' +
-      replayHtml + '</section>' +
-      (typeof biasBarHtml === 'function' ? biasBarHtml() : '') +
+      replayHtml +
+      '<div style="margin-top:8px"><button class="btn" id="resultShareBtn" type="button"' +
+        (sharePending ? ' hidden' : '') + ' style="width:100%">分享舊版診斷包</button></div>' +
+      '</div></details>' +
       '<div class="btn-row sheet-actions">' +
-      '<button class="btn primary grow main-btn" id="againBtn" type="button">' +
-      (r.source && r.source.indexOf('上載') === 0
-        ? '📤 再分析一段片' : '再測') + '</button>' +
-      '<button class="btn correct-btn" id="correctLandBtn" type="button">⌖ 手動改落點</button>' +
-      '<button class="btn audit-zip-btn" id="resultAuditZipBtn" type="button">📦 匯出審計包</button>' +
-      '<button class="btn grow" id="resultShareBtn" type="button"' +
-        (sharePending ? ' hidden' : '') + '>分享俾助手</button>' +
-      '<button class="btn" id="resultCloseBtn" type="button">收起</button></div>' +
+      '<button class="btn correct-btn" id="correctLandBtn" type="button">⌖ 改落點</button>' +
+      '<button class="btn ai-share-btn grow" id="resultAuditZipBtn" type="button">📤 傳片俾 AI 分析</button>' +
+      '<button class="btn primary main-btn" id="againBtn" type="button">' +
+      (r.source && r.source.indexOf('上載') === 0 ? '再分析' : '再測') + '</button></div>' +
       '<p class="rshare-note" id="resultShareNote">' +
-      (sharePending ? '呢局已自動存入🎞影片庫；撳「⌖ 手動改落點」或者喺播片講解撳「⌖ 喺呢格改落點」都可以直接喺真實畫面改落點。'
-        : recordArmed ? '影片＋審計包已備好，可拉片改落點或匯出 ZIP。'
-        : '') + '</p>';
+      (sharePending ? '睇片期間已暫停追蹤；撳右上角 ✕ 返待機，或者撳「再測」先再開始。' : '') + '</p>';
     /* Recording overlay: same icon-first summary, two short lines. */
     lastReportLines = [
       r.score + ' 分 · ' + routeLabel,
@@ -18575,6 +18734,9 @@
     lastReportRecs = recs;
     resultSheet.hidden = false;
     resultSheet.scrollTop = 0;
+    if (state.detecting && typeof stopDetection === 'function'){
+      stopDetection(false);
+    }
     drawTrajectoryMap(r, recs);
     if (typeof wireBiasReset === 'function') wireBiasReset(resultSheet, recs);
     var azBtn = document.getElementById('resultAuditZipBtn');
@@ -18709,6 +18871,11 @@
         stopPostReplay();
         resultSheet.hidden = true;
         state.finishedTracks = [];
+        if (state.cameraOn){
+          if (state.detecting) stopDetection(false);
+          setStatus('待機中 · 撳開始再追', 'on');
+          setHint('<b>已返待機狀態。</b>準備好下一局先撳「<b>開始偵測</b>」再追。');
+        }
         draw();
       });
   }
@@ -23227,9 +23394,9 @@
          pixelated and the bey was a smudge): ~162px wide from the
          216px detection capture, 2.25x the pixels, fractional
          resample so any proc scale lands at the same size. */
-      var pScale = Math.min(1, 162 / Math.max(cap.W, 1));
-      postCap.PW = Math.max(72, Math.round(cap.W * pScale));
-      postCap.PH = Math.max(72, Math.round(cap.H * pScale));
+      var pScale = Math.min(1, 480 / Math.max(cap.W, 1));
+      postCap.PW = Math.max(160, Math.round(cap.W * pScale));
+      postCap.PH = Math.max(120, Math.round(cap.H * pScale));
       postCap.step = cap.W / postCap.PW;
       var full = stadiumPixelMap(cap);
       var n = postCap.PW * postCap.PH;
@@ -25427,26 +25594,33 @@
      playhead (optional spoken narration on tap). */
   var postReplay = { raf:null, playing:false, t:0, lastNow:0,
     seg:null, recs:[], cues:[], cueIdx:-1, voice:false,
-    startT:0, endT:0, landingSegT:0, rate:1 };
+    startT:0, endT:0, landingSegT:0, rate:1,
+    showOverlay:true, hdUrl:'', hdMode:false };
+  function postHdVideoUrl(){
+    return lastVideoUrl || (typeof lastReportLibraryEntry !== 'undefined' && lastReportLibraryEntry && lastReportLibraryEntry.blobUrl) || '';
+  }
   function postReplayHtml(recs){
-    if (!lastPostSegment || !recs.length ||
-        !recs[0].postInfo) return '';
+    var hdUrl = postHdVideoUrl();
+    var hasSeg = !!(lastPostSegment && recs.length && recs[0].postInfo);
+    if (!hasSeg && !hdUrl) return '';
+    var useHd = !!hdUrl;
     return '<div class="post-replay" id="postReplayBox">' +
-      '<h3>▶ 睇返段片＋講解 <small>' +
-      (recs[0].postInfo && recs[0].postInfo.uploaded
-        ? '上載片段＋逐格後期追蹤標記，字幕講緊陀螺點郁'
-        : '高清片段＋即時／後期融合追蹤標記，字幕講緊陀螺點郁') +
-      '</small></h3>' +
       '<div class="pr-stage">' +
-      '<canvas id="postReplayCanvas" aria-label="頭先發射片段重播，連後期分析標記"></canvas>' +
-      '<div class="pr-caption" id="postCaption" aria-live="polite"></div>' +
+      '<span class="pr-hd-badge' + (useHd ? '' : ' fallback') + '" id="postQualityBadge">' +
+      (useHd ? '● HD 原片重播' : '● 實拍格 480p') + '</span>' +
+      (useHd
+        ? '<video id="postHdVideo" playsinline muted preload="auto" src="' + hdUrl + '" aria-label="HD 高清原片重播"></video>' +
+          '<canvas id="postOverlayCanvas" aria-label="軌跡同落點標記層"></canvas>'
+        : '<canvas id="postReplayCanvas" aria-label="實拍片段重播，連追蹤標記"></canvas>') +
+      '<div class="pr-caption" id="postCaption" aria-live="polite" hidden></div>' +
       '</div>' +
       '<div class="pr-controls">' +
-      '<button type="button" class="play-btn" id="postPlayBtn">⏸ 暫停</button>' +
+      '<button type="button" class="play-btn" id="postPlayBtn">▶ 播</button>' +
+      '<button type="button" class="ov-btn active" id="postOverlayBtn" aria-pressed="true">標記：開</button>' +
       '<button type="button" class="post-fix-btn" id="postFixBtn">⌖ 喺呢格改落點</button>' +
-      '<input type="range" id="postRange" min="0" max="10" step="0.05" aria-label="重播時間">' +
-      '<span class="pr-time" id="postTime">0.0 秒</span>' +
-      '<button type="button" class="voice-btn" id="postVoiceBtn" aria-pressed="false">🔊 語音講解</button>' +
+      '<button type="button" class="pr-share-btn" id="postShareBtn">📤 傳片俾 AI</button>' +
+      '<input type="range" id="postRange" min="0" max="10" step="0.02" aria-label="重播時間">' +
+      '<span class="pr-time" id="postTime">0.0s</span>' +
       '</div>' +
       '<div class="rate-row" id="postRateRow"></div></div>';
   }
@@ -25527,6 +25701,7 @@
         seg.PW * sc2, seg.PH * sc2);
     }
     c.restore();
+    if (postReplay.showOverlay === false) return;
     /* Square + green belt in the replay too, so the marker's
        position against the rail is readable at a glance. */
     (function(){
@@ -25741,11 +25916,146 @@
     if (postReplay.raf) cancelAnimationFrame(postReplay.raf);
     postReplay.raf = requestAnimationFrame(postReplayLoop);
   }
+  function drawHdReplayOverlay(){
+    var ov = document.getElementById('postOverlayCanvas');
+    var hv = document.getElementById('postHdVideo');
+    if (!ov || !hv) return;
+    var w = hv.clientWidth || 320, h = hv.clientHeight || 200;
+    if (ov.width !== Math.round(w) || ov.height !== Math.round(h)){
+      ov.width = Math.max(1, Math.round(w));
+      ov.height = Math.max(1, Math.round(h));
+    }
+    var c = ov.getContext('2d');
+    c.clearRect(0, 0, ov.width, ov.height);
+    if (!postReplay.showOverlay) return;
+    var recs = postReplay.recs || [];
+    var geom = (postReplay.seg && postReplay.seg.geom) || (typeof postGeomSnapshot === 'function' ? postGeomSnapshot() : null);
+    if (!geom || !geom.corners) return;
+    var vw = hv.videoWidth || ov.width, vh = hv.videoHeight || ov.height;
+    var sc = Math.min(ov.width / vw, ov.height / vh);
+    var dw = vw * sc, dh = vh * sc;
+    var ox = (ov.width - dw) / 2, oy = (ov.height - dh) / 2;
+    c.save(); c.lineJoin = 'round';
+    c.beginPath();
+    geom.corners.forEach(function(cn, i){
+      var px = ox + cn.x * dw, py = oy + cn.y * dh;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    });
+    c.closePath();
+    c.strokeStyle = 'rgba(255,148,26,.82)'; c.lineWidth = 2; c.stroke();
+    if (geom.railStage){
+      var rr = geom.railStage;
+      c.beginPath();
+      c.ellipse(ox + rr.cx * dw, oy + rr.cy * dh,
+        Math.max(4, rr.rx * dw), Math.max(4, rr.ry * dh), 0, 0, Math.PI * 2);
+      c.strokeStyle = 'rgba(53,224,101,.68)'; c.lineWidth = 1.8; c.stroke();
+    }
+    recs.forEach(function(rec){
+      var s0 = rec.samples && rec.samples[0];
+      var fx, fy;
+      if (s0 && isFinite(s0.ox) && isFinite(s0.oy) && typeof postOuterToStageFrac === 'function'){
+        var f = postOuterToStageFrac(geom, { nx:s0.ox, ny:s0.oy });
+        fx = f.x; fy = f.y;
+      } else if (geom.railStage){
+        fx = geom.railStage.cx + rec.nx * geom.railStage.rx;
+        fy = geom.railStage.cy + rec.ny * geom.railStage.ry;
+      } else return;
+      var lx = ox + fx * dw, ly = oy + fy * dh;
+      c.beginPath(); c.arc(lx, ly, 8, 0, Math.PI * 2);
+      c.strokeStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
+      c.lineWidth = 2.8; c.stroke();
+      c.fillStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
+      c.font = '900 11px "Noto Sans TC", sans-serif';
+      c.textAlign = 'center';
+      c.fillText(rec.userCorrected ? (rec.trackId || 'A') + ' 落點✓' : (rec.trackId || 'A') + ' 落點', lx, ly - 12);
+    });
+    c.restore();
+  }
   function setupPostReplay(recs){
     stopPostReplay();
     postReplay.seg = lastPostSegment;
     postReplay.recs = recs;
     postReplay.voice = false;
+    postReplay.showOverlay = true;
+    var hv = document.getElementById('postHdVideo');
+    var ov = document.getElementById('postOverlayCanvas');
+    var hdUrl = postHdVideoUrl();
+    postReplay.hdMode = !!(hv && hdUrl);
+    var ovBtn = document.getElementById('postOverlayBtn');
+    if (ovBtn) ovBtn.addEventListener('click', function(){
+      postReplay.showOverlay = !postReplay.showOverlay;
+      ovBtn.classList.toggle('active', postReplay.showOverlay);
+      ovBtn.setAttribute('aria-pressed', postReplay.showOverlay ? 'true' : 'false');
+      ovBtn.textContent = postReplay.showOverlay ? '標記：開' : '標記：關';
+      if (postReplay.hdMode) drawHdReplayOverlay();
+      else drawPostReplay();
+    });
+    var psBtn = document.getElementById('postShareBtn');
+    if (psBtn && typeof exportAuditPack === 'function'){
+      psBtn.addEventListener('click', function(){
+        exportAuditPack({
+          recs: recs,
+          blob: lastVideoBlob || (lastReportLibraryEntry && lastReportLibraryEntry.blob) || null,
+          blobName: lastVideoName || (lastReportLibraryEntry && lastReportLibraryEntry.clipName) || '',
+          title: '爆旋陀螺分析',
+          segment: postReplay.seg || null,
+          entry: lastReportLibraryEntry || null
+        });
+      });
+    }
+    var openRealFixFromReplay = function(){
+      stopPostReplay();
+      if (hv) hv.pause();
+      if (typeof openFrameFixModal === 'function'){
+        var useHd = postReplay.hdMode && !(postReplay.seg && postReplay.seg.geom && postReplay.seg.geom.videoRotated);
+        openFrameFixModal({
+          recs: recs,
+          segment: postReplay.seg || null,
+          preferSegment: !useHd && !!(postReplay.seg && postReplay.seg.frames && postReplay.seg.frames.length),
+          initialT: postReplay.hdMode ? (hv.currentTime || 0) : postReplay.t,
+          blob: lastVideoBlob || (lastReportLibraryEntry && lastReportLibraryEntry.blob) || null,
+          blobUrl: hdUrl,
+          blobName: lastVideoName || (lastReportLibraryEntry && lastReportLibraryEntry.clipName) || '',
+          entry: lastReportLibraryEntry || null,
+          title: '喺真實畫面改落點'
+        });
+      }
+    };
+    if (postReplay.hdMode){
+      var rangeH = document.getElementById('postRange');
+      var timeH = document.getElementById('postTime');
+      var playH = document.getElementById('postPlayBtn');
+      var fixH = document.getElementById('postFixBtn');
+      if (fixH) fixH.addEventListener('click', openRealFixFromReplay);
+      if (ov) ov.addEventListener('click', openRealFixFromReplay);
+      var syncH = function(){
+        var cur = hv.currentTime || 0;
+        var dur = isFinite(hv.duration) && hv.duration > 0 ? hv.duration : 10;
+        if (rangeH){ rangeH.min = '0'; rangeH.max = dur.toFixed(2); if (!rangeH.__dragging) rangeH.value = cur.toFixed(2); }
+        if (timeH) timeH.textContent = cur.toFixed(2) + 's';
+        drawHdReplayOverlay();
+      };
+      hv.addEventListener('loadedmetadata', function(){
+        var lt = recs[0] && isFinite(recs[0].contactT) ? recs[0].contactT
+          : (recs[0] && isFinite(recs[0].landingT) ? recs[0].landingT : 0);
+        try { hv.currentTime = Math.max(0, lt - 0.5); } catch(e){}
+        syncH();
+      });
+      hv.addEventListener('timeupdate', syncH);
+      hv.addEventListener('seeked', syncH);
+      hv.addEventListener('play', function(){ if (playH) playH.textContent = '⏸ 暫停'; });
+      hv.addEventListener('pause', function(){ if (playH) playH.textContent = '▶ 播'; });
+      if (playH) playH.addEventListener('click', function(){ if (hv.paused) tryPlayVideo(hv); else hv.pause(); });
+      if (rangeH){
+        rangeH.addEventListener('pointerdown', function(){ rangeH.__dragging = true; });
+        rangeH.addEventListener('pointerup', function(){ rangeH.__dragging = false; });
+        rangeH.addEventListener('input', function(){ hv.pause(); try { hv.currentTime = parseFloat(rangeH.value) || 0; } catch(e){} });
+      }
+      if (typeof wireRateRow === 'function')
+        wireRateRow(document.getElementById('postRateRow'), function(r){ hv.playbackRate = r; });
+      setTimeout(syncH, 80);
+      return;
+    }
     if (!lastPostSegment || !recs.length || !recs[0].postInfo)
       return;
     postReplay.cues = recs[0].narration ||
@@ -28224,6 +28534,7 @@
   function openLibrary(){
     var panel = document.getElementById('libraryPanel');
     if (!panel) return;
+    if (state.detecting && typeof stopDetection === 'function') stopDetection(false);
     renderLibrary();
     panel.hidden = false;
     /* No clip stays report-less: auto-backfill on open. */
@@ -28549,23 +28860,16 @@
        the moment the next bey is seen. Cancelling is still one tap
        on the main button. */
     if (state.cameraOn){
-      spawnCooldownUntil = performance.now() +
-        (recs.length ? 2600 : 1400);
-      spawnCooldownHardUntil = performance.now() +
-        (recs.length ? 1200 : 0);
-      startDetection();
-      if (recs.length){
-        setStatus('已完成 · 等下一隻', 'armed');
-        recText.textContent = '已完成 — 拎走陀螺，自動等下一隻';
-      }
+      /* Pause tracking while reviewing report/replay: user manually taps 再測 or Start after closing ✕. */
+      if (state.detecting) stopDetection(false);
+      setStatus('已暫停 · 睇報告中', 'on');
+      recText.textContent = '睇報告／重播中（已暫停追蹤）';
       if (recs.length) ensureReportShown(recs, false);
       else if (lastReportRecs &&
                performance.now() - reportShownAt < 20000)
         ensureReportShown(lastReportRecs, false);
       else ensureReportShown([], false);
-      setHint(summary +
-        '<b>已自動等緊下一隻。</b>拎走陀螺、保持空盤約 1 秒校準，' +
-        '跟住自動 3・2・1 倒數，GO SHOOT 先發射——見到就追，一路追到轉完，唔使再撳掣。');
+      setHint(summary + '<b>已暫停追蹤。</b>改好落點或睇完重播，撳右上角 <b>✕</b> 返待機，或者撳「<b>再測</b>」開始下一局。');
     } else if (recs.length){
       ensureReportShown(recs, false);
       setHint(summary + '完整報告喺上面，先睇落點同追蹤。');
@@ -28606,8 +28910,18 @@
     draw();
   }
 
+  function isViewerOverlayOpen(){
+    var rs = document.getElementById('resultSheet');
+    var ff = document.getElementById('frameFixModal');
+    var lp = document.getElementById('libraryPanel');
+    return !!((rs && !rs.hidden) || (ff && !ff.hidden) || (lp && !lp.hidden));
+  }
   function startDetection(){
     if (!state.cameraOn || state.detecting) return;
+    if (isViewerOverlayOpen()){
+      setStatus('已暫停 · 睇緊重播', 'on');
+      return;
+    }
     primeCountAudio();
     setCardHidden(true); /* venue full-screen while detecting */
     /* Start at once on the current square — preset or hand-dragged,
@@ -29538,37 +29852,35 @@
       var totalMb = totalBytes / 1048576;
       var warnEl = document.getElementById('ffWarn');
       if (totalMb > 50 && !forceZip){
-        var msg = '審計包約 ' + totalMb.toFixed(1) + ' MB（>50MB）。iPhone 建議分開分享片同 JSON，避免記憶體唔夠。';
-        if (warnEl){
-          warnEl.hidden = false;
-          warnEl.innerHTML = '<span>⚠ ' + escHtml(msg) + '</span>' +
-            '<span style="display:flex;gap:6px">' +
-            '<button type="button" class="btn" id="ffSplitShareBtn" style="min-height:30px;padding:3px 9px;font-size:11.5px">分開下載</button>' +
-            '<button type="button" class="btn primary" id="ffForceZipBtn" style="min-height:30px;padding:3px 9px;font-size:11.5px">照打包 ZIP</button></span>';
-          var sp = document.getElementById('ffSplitShareBtn');
-          var fz = document.getElementById('ffForceZipBtn');
-          if (sp) sp.onclick = function(){
-            warnEl.hidden = true;
-            var jName = stampName('bey-audit-report', 'json');
-            var sName = stampName('bey-audit-summary', 'txt');
-            downloadBlob(new Blob([jsonBytes], { type:'application/json' }), jName);
-            downloadBlob(new Blob([sumBytes], { type:'text/plain;charset=utf-8' }), sName);
+        var msg = '段片＋數據約 ' + totalMb.toFixed(1) + ' MB（已過 50MB）。揀一個最方便你傳俾 AI 嘅方法：';
+        var ssBg = document.getElementById('auditShareBg');
+        if (ssBg){
+          document.getElementById('auditShareMsg').textContent = msg;
+          ssBg.hidden = false;
+          document.getElementById('ssVideoOnlyBtn').onclick = function(){
+            ssBg.hidden = true;
             if (videoBlob){
-              var extS = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
-              downloadBlob(videoBlob, opts.blobName || stampName('bey-video', extS));
+              var extV = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
+              shareOrDownloadFile(videoBlob, opts.blobName || stampName('bey-video', extV), '爆旋陀螺原片');
             }
           };
-          if (fz) fz.onclick = function(){ warnEl.hidden = true; exportAuditPack(opts, true); };
-          return null;
-        }
-        var separate = confirm(msg + '\n\n撳「確定」分開下載；撳「取消」照打包單一 ZIP。');
-        if (separate){
-          downloadBlob(new Blob([jsonBytes], { type:'application/json' }), stampName('bey-audit-report', 'json'));
-          downloadBlob(new Blob([sumBytes], { type:'text/plain;charset=utf-8' }), stampName('bey-audit-summary', 'txt'));
-          if (videoBlob){
-            var ext2 = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
-            downloadBlob(videoBlob, opts.blobName || stampName('bey-video', ext2));
-          }
+          document.getElementById('ssSplitBtn').onclick = function(){
+            ssBg.hidden = true;
+            if (videoBlob){
+              var extS = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
+              shareOrDownloadFile(videoBlob, opts.blobName || stampName('bey-video', extS), '爆旋陀螺原片');
+            }
+            setTimeout(function(){
+              shareOrDownloadFile(new Blob([jsonBytes], { type:'application/json' }), stampName('bey-audit-report', 'json'), '分析 JSON');
+            }, 350);
+          };
+          document.getElementById('ssForceZipBtn').onclick = function(){
+            ssBg.hidden = true;
+            exportAuditPack(opts, true);
+          };
+          document.getElementById('ssCancelBtn').onclick = function(){
+            ssBg.hidden = true;
+          };
           return null;
         }
       }
@@ -30038,6 +30350,7 @@
     if (playBtn) playBtn.textContent = '▶ 播';
     ffSyncTabs();
     syncFrameFixBiasText();
+    if (state.detecting && typeof stopDetection === 'function') stopDetection(false);
     modal.hidden = false;
     vid.pause();
     var targetT = 0;
