@@ -2749,6 +2749,117 @@
     .result-sheet .btn-row.sheet-actions{ padding:6px 8px !important; gap:6px !important; }
     .result-sheet .btn-row.sheet-actions .btn{ min-height:38px !important; padding:6px 10px !important; font-size:13px !important; }
   }
+  /* Recording quality / mode toggle pills */
+  #recQualityBtn[aria-pressed="true"], #recModeBtn[aria-pressed="true"]{
+    background:rgba(46,155,255,.22); border-color:#2E9BFF; color:#D6EBFF; font-weight:800;
+  }
+  /* Learned bias bar inside report sheet */
+  .bias-bar{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px;
+    margin:6px 0 0; padding:6px 10px; border-radius:10px;
+    background:rgba(46,155,255,.10); border:1px solid rgba(46,155,255,.35);
+    color:#CFE5FF; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums;
+  }
+  .bias-bar.active{ background:rgba(53,224,101,.12); border-color:rgba(53,224,101,.48); color:#D7FFE4; }
+  .bias-reset-btn{
+    background:transparent; border:1px solid rgba(255,255,255,.28); color:#E4ECF7;
+    border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700; cursor:pointer;
+  }
+  .bias-reset-btn:disabled{ opacity:.4; cursor:default; }
+  .btn.audit-zip-btn{
+    background:rgba(46,155,255,.18); border-color:#2E9BFF; color:#D8ECFF; font-weight:800;
+  }
+  /* Frame-by-frame video landing corrector modal */
+  .ff-modal{
+    position:fixed; inset:0; z-index:60; background:#07090E;
+    color:#F3F7FC; display:flex; flex-direction:column; gap:8px;
+    padding:max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+            max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow-y:auto; -webkit-overflow-scrolling:touch;
+  }
+  .ff-modal[hidden]{ display:none !important; }
+  .ff-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  }
+  .ff-title-wrap{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .ff-head h2{ margin:0; font-size:16px; font-weight:900; color:#FFB020; letter-spacing:.2px; }
+  .ff-ab-tabs{ display:inline-flex; gap:4px; background:#141821; border:1px solid #2A3242; border-radius:999px; padding:2px; }
+  .ff-ab-tab{
+    border:0; background:transparent; color:#9FB0C8; font-size:12px; font-weight:800;
+    padding:4px 11px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
+  }
+  .ff-ab-tab .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; border:1px solid #fff; }
+  .ff-ab-tab[data-idx="0"] .dot{ background:#2E9BFF; }
+  .ff-ab-tab[data-idx="1"] .dot{ background:#FF4FA3; }
+  .ff-ab-tab.active[data-idx="0"]{ background:#2E9BFF; color:#041326; }
+  .ff-ab-tab.active[data-idx="1"]{ background:#FF4FA3; color:#240415; }
+  .ff-close{
+    width:34px; height:34px; border-radius:50%; border:1px solid #394458;
+    background:#171B24; color:#fff; font-size:20px; line-height:1; cursor:pointer;
+  }
+  .ff-stage{
+    position:relative; width:100%; max-width:920px; margin:0 auto;
+    background:#050608; border:1px solid #283040; border-radius:12px;
+    overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
+    display:flex; align-items:center; justify-content:center;
+    flex:1 1 auto; min-height:200px; max-height:60vh;
+  }
+  .ff-stage video{ display:none; }
+  .ff-stage canvas#ffCanvas{
+    width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; display:block;
+    cursor:crosshair; touch-action:none;
+  }
+  .ff-loupe{
+    position:fixed; width:116px; height:116px; border-radius:50%;
+    border:2.5px solid #FFB020; box-shadow:0 8px 26px rgba(0,0,0,.78), 0 0 0 1px rgba(255,255,255,.35) inset;
+    pointer-events:none; z-index:70; background:#050608; display:none;
+  }
+  .ff-loupe.show{ display:block; }
+  .ff-stage-badge{
+    position:absolute; left:8px; top:8px; pointer-events:none;
+    background:rgba(10,12,18,.82); border:1px solid rgba(255,176,32,.45);
+    color:#FFE3A0; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px;
+    font-variant-numeric:tabular-nums;
+  }
+  .ff-controls{
+    width:100%; max-width:920px; margin:0 auto;
+    display:flex; flex-direction:column; gap:6px;
+    background:#11141C; border:1px solid #252D3B; border-radius:12px; padding:8px 10px;
+  }
+  .ff-scrub-row{ display:flex; align-items:center; gap:8px; }
+  .ff-scrub-row input[type="range"]{ flex:1; accent-color:#FFB020; min-height:28px; }
+  .ff-time{
+    font-variant-numeric:tabular-nums; font-size:12px; font-weight:800;
+    color:#FFD275; min-width:86px; text-align:right;
+  }
+  .ff-step-row{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; }
+  .ff-step-row .btn{ min-height:36px; padding:5px 11px; font-size:12.5px; font-weight:800; }
+  .ff-stats{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px;
+    font-size:12px; color:#D8E4F3; font-variant-numeric:tabular-nums;
+  }
+  .ff-stats b{ color:#FFB020; }
+  .ff-stats .ff-delta{ color:#35E065; font-weight:800; }
+  .ff-actions{
+    width:100%; max-width:920px; margin:0 auto;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  }
+  .ff-actions .btn{ min-height:42px; font-size:14px; font-weight:900; flex:1 1 140px; }
+  .ff-warn{
+    width:100%; max-width:920px; margin:0 auto; padding:7px 10px; border-radius:10px;
+    background:rgba(255,107,53,.15); border:1px solid rgba(255,107,53,.55);
+    color:#FFD3BE; font-size:12px; font-weight:700; display:flex; flex-wrap:wrap;
+    align-items:center; justify-content:space-between; gap:6px;
+  }
+  .ff-warn[hidden]{ display:none !important; }
+  @media (max-height:460px){
+    .ff-modal{ gap:4px; padding:5px 10px; }
+    .ff-stage{ min-height:175px; max-height:54vh; }
+    .ff-controls{ padding:5px 8px; gap:4px; }
+    .ff-step-row .btn{ min-height:30px; padding:3px 9px; font-size:11.5px; }
+    .ff-actions .btn{ min-height:36px; font-size:13px; }
+    .ff-loupe{ width:96px; height:96px; }
+  }
 </style>
 </head>
 <body>
@@ -3047,7 +3158,7 @@
         </div>
         <div class="stadium-status" id="stadiumStatus" aria-live="polite">開鏡頭會自動搵盤貼方格，唔使手拖</div>
         <button class="btn primary main-btn" id="mainBtn" type="button">開鏡頭</button>
-        <div class="simple-row"><button type="button" id="dualToggleBtn" aria-pressed="true" aria-label="雙隻對局開關：同時追蹤 A 同 B，撳一下切單隻">雙隻 A＋B：開</button><button type="button" id="autoStadiumBtn" aria-label="自動偵測個盤，方格自動貼盤">◎ 自動搵盤</button><button type="button" id="tapCornersBtn" aria-pressed="false" aria-label="撳四角模式：逐個撳盤四角，方格自動生成">⌖ 撳四角</button><button type="button" id="autoRecBtn" aria-pressed="true">● 錄影：開</button><button type="button" id="libraryBtn" aria-label="影片庫：保存同重睇過往分析嘅片同報告">🎞 影片庫</button><button type="button" id="uploadBtn" aria-label="上載影片分析：人哋俾段片嚟都分析到落點、移動方向同走勢">📤 上載影片分析</button><button type="button" id="shareBtn" hidden>分享俾助手</button></div>
+        <div class="simple-row"><button type="button" id="dualToggleBtn" aria-pressed="true" aria-label="雙隻對局開關：同時追蹤 A 同 B，撳一下切單隻">雙隻 A＋B：開</button><button type="button" id="autoStadiumBtn" aria-label="自動偵測個盤，方格自動貼盤">◎ 自動搵盤</button><button type="button" id="tapCornersBtn" aria-pressed="false" aria-label="撳四角模式：逐個撳盤四角，方格自動生成">⌖ 撳四角</button><button type="button" id="autoRecBtn" aria-pressed="true">● 錄影：開</button><button type="button" id="recQualityBtn" aria-pressed="true" aria-label="錄影畫質：高清 1080p（8Mbps）同標準 720p（6Mbps）切換">HD 1080p</button><button type="button" id="recModeBtn" aria-pressed="false" aria-label="錄影模式：合成 Overlay（預設）同純原片高清切換">合成 Overlay</button><button type="button" id="libraryBtn" aria-label="影片庫：保存同重睇過往分析嘅片同報告">🎞 影片庫</button><button type="button" id="uploadBtn" aria-label="上載影片分析：人哋俾段片嚟都分析到落點、移動方向同走勢">📤 上載影片分析</button><button type="button" id="shareBtn" hidden>分享俾助手</button></div>
         <details class="hw-panel" id="hwPanel">
           <summary>⚡ 全機加速 <span id="hwSummary">探測緊部機有咩可用…</span></summary>
           <div class="hw-body">
@@ -3391,6 +3502,49 @@
     <p class="disclaimer">誠實講明：貓耳、逆軌、M字、Drop／Slide Drop／False Drop 等路線名係玩家術語（Drop 系參考 @jbladers 玩家體系），冇官方定義；角度數字係玩家經驗，唔係官方定律。分區、效果判斷同評分係跟 BX-10 形狀同玩家教學綜合做嘅輔助估算，唔係官方標準；追蹤、停轉判定同效果分類用畫面變化估算，會受光線、遮擋、鏡頭郁動、陀螺顏色同碰撞影響，爆裂要手動標記；外圍繞圈型（LF類）嘅「疑似碰撞／彈開」喺單隻模式係軌跡急轉向推測，撞牆都可能；雙隻模式量到兩隻真接觸，但碰撞合併段位置係估算、兩隻顏色接近嗰陣身份有機會互換，報告會標明；所有速度（典型、最快1%、上軌前後、離軌保持）都係由畫面位置逐幀估算嘅盤面移動速度（盤寬／秒），唔係轉速 RPM，亦唔係官方物理模型，高度同真 3D 軌跡量唔到（三樓係盤面座標嘅上層軌道帶判斷，唔係量到真高度），報告場地圖係按參考片建立嘅立體模型、唔係掃描；斜角畫面靠四角 homography 映射，遠邊同被盤邊遮住嘅位置（最遠三樓軌道、近鏡頭嗰邊盤邊後）準確度會低啲，嗰段會標示估算。未經真機對戰驗證準確度，評分同總轉動時間唔代表嗰場勝負。所有畫面只喺你部手機即時處理，唔會自動上傳；學習模式錄影同診斷包只會喺你撳下載／分享嗰陣先離開部手機，傳唔傳俾我由你決定。</p>
   </section>
 </div>
+
+<div class="ff-modal" id="frameFixModal" hidden role="dialog" aria-modal="true" aria-label="拉片逐格改落點">
+  <div class="ff-head">
+    <div class="ff-title-wrap">
+      <h2 id="ffTitle">⌖ 拉片改落點</h2>
+      <div class="ff-ab-tabs" id="ffAbTabs" role="group" aria-label="選擇陀螺 A 或 B">
+        <button type="button" class="ff-ab-tab active" data-idx="0" aria-pressed="true"><span class="dot"></span>A 藍</button>
+        <button type="button" class="ff-ab-tab" data-idx="1" aria-pressed="false" hidden><span class="dot"></span>B 粉紅</button>
+      </div>
+    </div>
+    <button type="button" class="ff-close" id="ffCloseBtn" aria-label="關閉拉片矯正器">×</button>
+  </div>
+  <div class="ff-stage" id="ffStage">
+    <video id="ffVideo" playsinline muted preload="auto"></video>
+    <canvas id="ffCanvas" aria-label="拖動或點實畫面以放大鏡對準真正落點"></canvas>
+    <div class="ff-stage-badge" id="ffStageBadge">格 A 藍 · 0.000s · 步距 1/30s</div>
+  </div>
+  <div class="ff-warn" id="ffWarn" hidden role="alert"></div>
+  <div class="ff-controls">
+    <div class="ff-scrub-row">
+      <input type="range" id="ffScrub" min="0" max="10" step="0.005" value="0" aria-label="影片時間軸">
+      <span class="ff-time" id="ffTime">0.000s / 0.00s</span>
+    </div>
+    <div class="ff-step-row">
+      <button type="button" class="btn" id="ffPrevBtn">◀ 上一格</button>
+      <button type="button" class="btn" id="ffPlayBtn">▶ 播</button>
+      <button type="button" class="btn" id="ffNextBtn">下一格 ▶</button>
+      <button type="button" class="btn" id="ffStepBtn">步距：1/30s (33ms)</button>
+    </div>
+    <div class="ff-stats">
+      <span id="ffDeltaText">喺畫面拖動／撳實放大鏡瞄準陀螺第一下掂盤位置</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span id="ffBiasText">已學 0 筆</span>
+        <button type="button" class="bias-reset-btn" id="ffResetBiasBtn" disabled>重設學習</button>
+      </span>
+    </div>
+  </div>
+  <div class="ff-actions">
+    <button type="button" class="btn primary" id="ffConfirmBtn">✓ 確認呢格呢點</button>
+    <button type="button" class="btn audit-zip-btn" id="ffExportBtn">📦 匯出審計包</button>
+  </div>
+</div>
+<canvas class="ff-loupe" id="ffLoupe" width="116" height="116" aria-hidden="true"></canvas>
 
 <script>
 (function(){
@@ -10525,9 +10679,34 @@
      captureStream(0)+requestFrame, so playback looked frozen /
      a few seconds long. recordFrameCount proves the real
      composite rate in the clip label + diagnostic pack. */
-  var RECORD_FPS = 24, RECORD_BITRATE = 6000000;
-  var recordFrameCount = 0, recordMime = '';
+  var REC_PREFS_KEY = 'beyRecPrefs';
+  var recPrefs = (function(){
+    var def = { quality:'1080p', rawMode:false };
+    try {
+      var saved = JSON.parse(localStorage.getItem(REC_PREFS_KEY) || 'null');
+      if (saved && (saved.quality === '1080p' || saved.quality === '720p'))
+        def.quality = saved.quality;
+      if (saved && typeof saved.rawMode === 'boolean')
+        def.rawMode = saved.rawMode;
+    } catch(e){}
+    return def;
+  })();
+  function saveRecPrefs(){
+    try { localStorage.setItem(REC_PREFS_KEY, JSON.stringify(recPrefs)); } catch(e){}
+  }
+  function computeTargetRecFps(){
+    var can60 = (state.camFps || 0) >= 55 &&
+      (recPrefs.rawMode || (procMs > 0 && procMs < 8));
+    return can60 ? 60 : 30;
+  }
+  function computeTargetBitrate(){
+    return recPrefs.quality === '1080p' ? 8000000 : 6000000;
+  }
+  var RECORD_FPS = 30, RECORD_BITRATE = 8000000;
+  var recordFrameCount = 0, recordMime = '', recordUsingRaw = false;
+  var recordBytesWritten = 0;
   var recordDrawTimes = [];
+  var pendingFrameFixCallback = null;
   function cancelRecordDraw(){
     if (recordDrawTimer !== null){
       cancelAnimationFrame(recordDrawTimer);
@@ -10549,7 +10728,7 @@
   var lastVideoUrl = '';
   function recordSupported(){
     return typeof MediaRecorder !== 'undefined' &&
-      !!recordCanvas.captureStream;
+      (!!recordCanvas.captureStream || !!(video && video.srcObject));
   }
   function drawCoverInto(c2, boxW, boxH){
     var vw = video.videoWidth, vh = video.videoHeight;
@@ -10667,64 +10846,19 @@
        square + accel belt, and the resumed launch frames draw
        both again — geometry is never dropped, only the dead
        waiting stretch stops stealing the GPU. */
-    if (armedIdle && easeTier >= 2 &&
-        procFps > 0 && procFps < camRateR * 0.88){
-      if (!recordArmedSagSince) recordArmedSagSince = nowMs;
-      if (nowMs - recordArmedSagSince > 700){
-        recordArmedSagSince = 0;
-        pauseRecordingForArmedSag();
-        return;
-      }
+    window.__recGpuThrottled = easeTier >= 2;
+    if (armedIdle && easeTier >= 3 &&
+        procFps > 0 && procFps < camRateR * 0.65){
+      recordArmedSagSince = 0;
     } else recordArmedSagSince = 0;
-    /* Latest recording: clip sat at 16-21 fps while detection
-       held 60 — the 960px/5Mbps composite plus the deep ease
-       gaps (armed 15, tiers 20/15/12) cost more than they
-       saved. Composite is now 854px/4Mbps (detection first,
-       quality second) and gaps are armed 20, tiers 25/20/15,
-       so the clip stays smooth without stealing detection. */
-    /* Gaps as intended: armed wait 20 fps (was 66 ms = the
-       15 fps clip), ease tiers 25/20, deep sag 15. Scheduling
-       is a phase accumulator, not last-draw + gap: rAF quantises
-       to 16.7 ms steps, so a 40 ms gap measured from the last
-       draw landed at 50 ms (20 fps, not 25) and every late
-       frame permanently shifted the phase. Due-times advance by
-       the gap, so the average rate is the gap rate. */
-    /* Latest: detection sagged to 45-53 fps (procMs ~6) while
-       the composite still ran 25/20 fps at tiers 1/2. Detection
-       first: tiers now composite at 20/15/12 fps until fps
-       recovers (hysteresis above restores the 30 fps clip). */
-    /* Opening stretch (latest three clips: fps fell to 41-48 in
-       the first seconds, procMs only ~6 — the 30 fps composite +
-       encoder starting exactly when launch/tracking load peaks).
-       Pre-empt instead of reacting after the sag: while a spawn
-       candidate is forming and for the first 3 s of tracking the
-       composite runs 20 fps; detection keeps the GPU for the
-       landing, then the clip returns to 30 fps on its own. */
     var openingStretch = !armedIdle &&
       (detectPhase === 'armed' || detectPhase === 'calibrating' ||
        (detectPhase === 'tracking' &&
         (state.sessionElapsed || 0) < 3));
-    /* Ease tiers override the armed wait (latest armed sag to
-       42-43 fps, procMs ~6, nothing moving: armedIdle pinned the
-       composite at 20 fps and the tier-3 yield never applied, so
-       the rotated composite + encoder starved camera delivery
-       through the whole wait). While armed fps is sagging the
-       waiting clip drops to ~10-15 fps until detection recovers
-       (2 s hysteresis above); healthy armed keeps 20 fps, and
-       candidate/tracking gaps are unchanged. */
-    /* Gaps re-based on the 24 fps encoder (89-point run sagged
-       35-45 fps): healthy tracking composites at the full
-       encoder rate, opening/ease-1 at 20, ease-2 at 15, deep
-       sag at 10; the armed wait (nothing to watch, candidate
-       exit restores full rate for the landing) composites at
-       ~12 fps so the wait stops spending the GPU/thermal
-       budget the launch needs. */
+    /* HD quality-first: never drop recording resolution/bitrate;
+       live preview overlay yields via window.__recGpuThrottled instead. */
     var recordGap = armedIdle
-      ? (easeTier >= 2 ? 125 : easeTier === 1 ? 100 : 80)
-      : easeTier === 3 ? 100
-      : easeTier === 2 ? 66
-      : easeTier === 1 ? 50
-      : openingStretch ? 50
+      ? (easeTier >= 2 ? 66 : 1000 / Math.min(RECORD_FPS, 30))
       : 1000 / RECORD_FPS;
     if (recordNextDueAt && nowMs < recordNextDueAt - 4){
       cancelRecordDraw();
@@ -10764,12 +10898,9 @@
       recordCtx.fillStyle = '#0C0C10';
       recordCtx.fillRect(0, 0, W, H);
     }
-    /* Armed wait: nearest-neighbour composite (overlay is static,
-       nobody reads the waiting stretch frame by frame) so the
-       20 fps armed clip costs less GPU than the old smoothed
-       15 fps one; tracking/landing keeps smoothing. */
-    recordCtx.imageSmoothingEnabled = true; /* HD clip: never nearest-neighbour */
-    recordCtx.imageSmoothingQuality = 'low'; /* bilinear downscale; medium multi-step cost GPU detection needed (fps 35-45, procMs ~5.4) */
+    /* High quality smoothing for crisp HD composite clips. */
+    recordCtx.imageSmoothingEnabled = true;
+    recordCtx.imageSmoothingQuality = 'high';
     if (state.cameraOn && video.videoWidth){
       recordCtx.save();
       recordCtx.translate(W / 2, H / 2);
@@ -11047,9 +11178,6 @@
   }
   function startRecording(){
     if (recorder){
-      /* Same clip keeps rolling; an idle pause (user stopped
-         detection to drag the frame) resumes here so the clip
-         holds action, not 40 s of adjustment (51st idle拖好耐). */
       if (recorder.state === 'paused'){
         var wasAutoPaused = recordAutoPaused;
         try { recorder.resume(); } catch(e){}
@@ -11061,10 +11189,12 @@
         }
         diagEvent(wasAutoPaused
           ? 'recording-resume-action' : 'recording-resume', '');
-        lastRecordDrawAt = 0; recordNextDueAt = 0;
-        recordEaseTier = 0; recordEaseUpSince = 0;
-        cancelRecordDraw();
-        drawRecordFrame();
+        if (!recordUsingRaw){
+          lastRecordDrawAt = 0; recordNextDueAt = 0;
+          recordEaseTier = 0; recordEaseUpSince = 0;
+          cancelRecordDraw();
+          drawRecordFrame();
+        }
         syncLearnUi();
       }
       return true;
@@ -11077,20 +11207,25 @@
       setLearnStatus('呢個瀏覽器唔支援錄影匯出，請改用診斷包（複製／下載 JSON）傳俾我。');
       return false;
     }
-    var s = stageSize();
-    /* Preserve the stage aspect exactly (long edge 1024, even
-       dimensions for the encoder). NEVER floor each side
-       independently. 6 Mbps H.264 at 24 fps keeps the bey, rail
-       and marker readable frame to frame; the 1280px/8.5Mbps
-       step-up sagged detection to 35-45 fps (procMs ~5.4), so
-       encoder pixel-rate is halved and bits-per-pixel raised. */
-    var scale = 1024 / Math.max(s.w, s.h, 1);
-    recordCanvas.width = Math.max(2, Math.round(s.w * scale / 2) * 2);
-    recordCanvas.height = Math.max(2, Math.round(s.h * scale / 2) * 2);
-    recordCtx.imageSmoothingEnabled = true;
-    /* Low smoothing: the rotated composite is GPU cost detection
-       competes with; label text is drawn after, crisp. */
-    recordCtx.imageSmoothingQuality = 'low';
+    RECORD_FPS = computeTargetRecFps();
+    RECORD_BITRATE = computeTargetBitrate();
+    recordUsingRaw = !!(recPrefs.rawMode && video && video.srcObject);
+    var recStream = null, recW = 0, recH = 0;
+    if (recordUsingRaw){
+      recStream = video.srcObject;
+      recW = video.videoWidth || 0;
+      recH = video.videoHeight || 0;
+    } else {
+      var s = stageSize();
+      var longEdge = recPrefs.quality === '1080p' ? 1920 : 1280;
+      var scale = longEdge / Math.max(s.w, s.h, 1);
+      recordCanvas.width = Math.max(2, Math.round(s.w * scale / 2) * 2);
+      recordCanvas.height = Math.max(2, Math.round(s.h * scale / 2) * 2);
+      recW = recordCanvas.width; recH = recordCanvas.height;
+      recordCtx.imageSmoothingEnabled = true;
+      recordCtx.imageSmoothingQuality = 'high';
+      recStream = recordCanvas.captureStream(RECORD_FPS);
+    }
     var mime = '';
     ['video/mp4;codecs=avc1', 'video/mp4',
      'video/webm;codecs=vp9', 'video/webm'].forEach(function(m){
@@ -11099,29 +11234,60 @@
     });
     recordMime = mime;
     try {
-      /* Continuous 30 fps stream (not captureStream(0) +
-         sparse requestFrame): the encoder timeline is real
-         time, so the clip plays smoothly for its full length
-         instead of looking frozen or a few seconds long. */
-      var recStream = recordCanvas.captureStream(RECORD_FPS);
       recordStreamTrack = recStream.getVideoTracks
         ? recStream.getVideoTracks()[0] : null;
       recorder = new MediaRecorder(recStream,
         mime ? { mimeType:mime, videoBitsPerSecond:RECORD_BITRATE }
              : { videoBitsPerSecond:RECORD_BITRATE });
     } catch(e){
-      recorder = null;
-      setLearnStatus('錄影開唔到，請改用診斷包傳俾我。');
-      return false;
+      /* Fallback if raw stream options rejected */
+      if (recordUsingRaw && recordCanvas.captureStream){
+        recordUsingRaw = false;
+        var sf = stageSize();
+        var le = recPrefs.quality === '1080p' ? 1920 : 1280;
+        var sc = le / Math.max(sf.w, sf.h, 1);
+        recordCanvas.width = Math.max(2, Math.round(sf.w * sc / 2) * 2);
+        recordCanvas.height = Math.max(2, Math.round(sf.h * sc / 2) * 2);
+        recW = recordCanvas.width; recH = recordCanvas.height;
+        recordCtx.imageSmoothingEnabled = true;
+        recordCtx.imageSmoothingQuality = 'high';
+        try {
+          recStream = recordCanvas.captureStream(RECORD_FPS);
+          recordStreamTrack = recStream.getVideoTracks
+            ? recStream.getVideoTracks()[0] : null;
+          recorder = new MediaRecorder(recStream,
+            mime ? { mimeType:mime, videoBitsPerSecond:RECORD_BITRATE }
+                 : { videoBitsPerSecond:RECORD_BITRATE });
+        } catch(e2){
+          recorder = null;
+          setLearnStatus('錄影開唔到，請改用診斷包傳俾我。');
+          return false;
+        }
+      } else {
+        recorder = null;
+        setLearnStatus('錄影開唔到，請改用診斷包傳俾我。');
+        return false;
+      }
     }
     recordChunks = [];
+    recordBytesWritten = 0;
     recorder.ondataavailable = function(ev){
-      if (ev.data && ev.data.size) recordChunks.push(ev.data);
+      if (ev.data && ev.data.size){
+        recordChunks.push(ev.data);
+        recordBytesWritten += ev.data.size;
+        if (recorder && recorder.state === 'recording'){
+          var mb = recordBytesWritten / 1048576;
+          if (mb >= 50){
+            setLearnStatus('⚠ 錄影約 ' + mb.toFixed(1) + ' MB（已過 50MB）· 建議匯出審計包時分開分享片同 JSON。');
+          }
+        }
+      }
     };
     recorder.onstop = function(){
       var type = (recorder && recorder.mimeType) || mime || 'video/webm';
       recorder = null;
       recordStreamTrack = null;
+      window.__recGpuThrottled = false;
       cancelRecordDraw();
       if (recordTimer){ clearTimeout(recordTimer); recordTimer = null; }
       lastVideoBlob = new Blob(recordChunks,
@@ -11130,21 +11296,12 @@
         type.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
       diagEvent('recording-ready',
         Math.round(lastVideoBlob.size / 1024) + 'KB · ' +
-        recordCanvas.width + 'x' + recordCanvas.height + ' · ' +
+        (recordUsingRaw ? 'RAW ' : '') +
+        recW + 'x' + recH + ' · ' +
         recordFrameCount + ' frames');
-      /* Auto-save: the finished clip joins the video library
-         at once — attached to the run(s) analysed while it was
-         still rolling, or as its own library entry. Before
-         this, onstop only kept the blob in memory for sharing,
-         so the library entry created during post-analysis
-         (recorder still rolling, lastVideoBlob still null)
-         never got its clip. */
       var libSavedMsg = saveRecordingToLibrary(
         lastVideoBlob, lastVideoName, recordStartedWallAt);
       setLearnStatus(libSavedMsg);
-      /* The finished clip joins the report sheet at once, so the
-         player can watch the launch back before reading the
-         final numbers. */
       if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
       lastVideoUrl = URL.createObjectURL(lastVideoBlob);
       var clipBox = document.getElementById('clipBox');
@@ -11159,6 +11316,11 @@
       var rsn = document.getElementById('resultShareNote');
       if (rsn) rsn.textContent = libSavedMsg +
         '撳分享揀 Muse 對話傳俾助手，唔會自動傳到。';
+      if (typeof pendingFrameFixCallback === 'function'){
+        var cb = pendingFrameFixCallback;
+        pendingFrameFixCallback = null;
+        setTimeout(function(){ cb(lastVideoBlob, lastVideoUrl, lastVideoName); }, 60);
+      }
     };
     recordStartedAt = performance.now();
     recordStartedWallAt = Date.now();
@@ -11169,10 +11331,8 @@
     recordEaseTier = 0; recordEaseUpSince = 0;
     recordAutoPaused = false; recordArmedSagSince = 0;
     recordWasArmedIdle = false; lastRecordStats = null;
-    /* 250ms chunks flush steadily: no long tail held in the
-       encoder, nothing lost if the clip is stopped abruptly. */
     recorder.start(250);
-    drawRecordFrame();
+    if (!recordUsingRaw) drawRecordFrame();
     (function armRecordCap(){
       recordTimer = setTimeout(function(){
         if (!recorder) return;
@@ -11182,12 +11342,16 @@
       }, 15000);
     })();
     diagEvent('recording-start', (mime || 'default') + ' · ' +
-      recordCanvas.width + 'x' + recordCanvas.height + ' · ' +
+      (recordUsingRaw ? 'RAW ' : 'COMP ') +
+      recW + 'x' + recH + ' · ' +
       RECORD_FPS + 'fps · ' + Math.round(RECORD_BITRATE / 100000) / 10 + 'Mbps');
     lastVideoBlob = null; lastVideoName = '';
     if (lastVideoUrl){ URL.revokeObjectURL(lastVideoUrl);
       lastVideoUrl = ''; }
-    setLearnStatus('高清錄影中（' + recordCanvas.width + '×' + recordCanvas.height + ' · ' + RECORD_FPS + 'fps）…撳「停錄影」先停（最長 3 分鐘），停咗先出分享掣。');
+    setLearnStatus((recordUsingRaw ? '純原片高清錄影中（' : '高清錄影中（') +
+      (recW && recH ? (recW + '×' + recH + ' · ') : '') +
+      RECORD_FPS + 'fps · ' + Math.round(RECORD_BITRATE / 1000000) +
+      'Mbps）…撳「停錄影」先停（最長 3 分鐘）。');
     syncLearnUi();
     return true;
   }
@@ -11405,11 +11569,24 @@
       learnRecordBtn.textContent = recorder ? '停錄影' : '即刻錄影';
     if (learnVideoBtn) learnVideoBtn.disabled = !lastVideoBlob;
     if (autoRecBtn){
+      var estMb = recorder && recordBytesWritten > 0
+        ? ' ~' + (recordBytesWritten / 1048576).toFixed(1) + 'MB' : '';
       autoRecBtn.textContent = recorder
-        ? (recorder.state === 'paused' ? '■ 停錄影（暫停中）' : '■ 停錄影')
+        ? (recorder.state === 'paused' ? '■ 停錄影（暫停中）' : '■ 停錄影' + estMb)
         : (recordArmed ? '● 錄影：開' : '錄影：關');
       autoRecBtn.setAttribute('aria-pressed',
         recordArmed ? 'true' : 'false');
+    }
+    var rqBtn = document.getElementById('recQualityBtn');
+    if (rqBtn){
+      var is1080 = recPrefs.quality === '1080p';
+      rqBtn.textContent = is1080 ? '畫質：HD 1080p' : '畫質：標準 720p';
+      rqBtn.setAttribute('aria-pressed', is1080 ? 'true' : 'false');
+    }
+    var rmBtn = document.getElementById('recModeBtn');
+    if (rmBtn){
+      rmBtn.textContent = recPrefs.rawMode ? '錄影：純原片高清' : '錄影：合成 Overlay';
+      rmBtn.setAttribute('aria-pressed', recPrefs.rawMode ? 'true' : 'false');
     }
     if (shareBtn){
       /* Share button only exists once recording has stopped. */
@@ -11446,6 +11623,21 @@
   learnArmBtn.addEventListener('click', toggleAutoRecord);
   if (autoRecBtn) autoRecBtn.addEventListener('click', function(){
     if (recorder) stopRecording(true); else toggleAutoRecord();
+  });
+  var _rqBtn = document.getElementById('recQualityBtn');
+  if (_rqBtn) _rqBtn.addEventListener('click', function(){
+    recPrefs.quality = recPrefs.quality === '1080p' ? '720p' : '1080p';
+    RECORD_BITRATE = computeTargetBitrate();
+    saveRecPrefs();
+    setLearnStatus('錄影畫質已切至 ' + (recPrefs.quality === '1080p' ? 'HD 1080p（1920px · 8Mbps）' : '標準 720p（1280px · 6Mbps）') + '（下一段錄影生效）。');
+    syncLearnUi();
+  });
+  var _rmBtn = document.getElementById('recModeBtn');
+  if (_rmBtn) _rmBtn.addEventListener('click', function(){
+    recPrefs.rawMode = !recPrefs.rawMode;
+    saveRecPrefs();
+    setLearnStatus('錄影模式已切至 ' + (recPrefs.rawMode ? '純原片高清（直錄原生鏡頭串流，最低 GPU 負荷、最高清晰度）' : '合成 Overlay（錄埋橙框／綠帶／軌跡）') + '（下一段錄影生效）。');
+    syncLearnUi();
   });
   if (shareBtn) shareBtn.addEventListener('click', shareSession);
   learnRecordBtn.addEventListener('click', function(){
@@ -18129,7 +18321,8 @@
      clip's report re-runs the lock rule, then regenerate its
      narration at the measured lock time. */
   function repairRecOpening(rec){
-    if (!rec || !rec.samples || rec.samples.length < 2)
+    if (!rec || rec.userCorrected || rec.biasApplied ||
+        !rec.samples || rec.samples.length < 2)
       return rec;
     var before = rec.openingLockSec || 0;
     var lock = applyOpeningLock(rec.samples);
@@ -27680,6 +27873,8 @@
         ? '<button class="btn" type="button" data-lib-act="play">' +
           (entry.seeded || entry.kind === 'upload'
             ? '播原片＋追蹤' : '播原片') + '</button>' +
+          '<button class="btn correct-btn" type="button" data-lib-act="framefix">⌖ 拉片改落點</button>' +
+          '<button class="btn audit-zip-btn" type="button" data-lib-act="auditzip">📦 匯出審計包</button>' +
           '<button class="btn" type="button" data-lib-act="download">下載片</button>'
         : '') +
       '<button class="btn" type="button" data-lib-act="audit">🔎 逐段審計</button>' +
@@ -28917,6 +29112,839 @@
      the stage and are never shrunk behind the control card.
      展開卡仔 brings the card back; the orange quick button and
      the tutorial start button drive the whole flow without it. */
+  /* ============================================================
+     MEDIAN BIAS LEARNING ENGINE
+     - Stores user landing corrections in localStorage ('beyLandingCorrections').
+     - Computes outlier-resistant MEDIAN (dx, dy).
+     - Applies bias ONLY when >= 5 samples exist, clamped to [-0.12, 0.12].
+     ============================================================ */
+  var LAND_CORR_KEY = 'beyLandingCorrections';
+  function readLandingCorrections(){
+    try {
+      var arr = JSON.parse(localStorage.getItem(LAND_CORR_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch(e){ return []; }
+  }
+  function medianOf(nums){
+    if (!nums || !nums.length) return 0;
+    var s = nums.slice().sort(function(a, b){ return a - b; });
+    var m = Math.floor(s.length / 2);
+    return (s.length % 2 === 1) ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+  function computeLearnedBias(){
+    var hist = readLandingCorrections().filter(function(item){
+      return item && isFinite(item.dx) && isFinite(item.dy);
+    });
+    var n = hist.length;
+    if (!n) return { count:0, dx:0, dy:0, rawDx:0, rawDy:0, applied:false };
+    var rawDx = medianOf(hist.map(function(h){ return h.dx; }));
+    var rawDy = medianOf(hist.map(function(h){ return h.dy; }));
+    var applied = n >= 5;
+    var dx = applied ? Math.max(-0.12, Math.min(0.12, rawDx)) : 0;
+    var dy = applied ? Math.max(-0.12, Math.min(0.12, rawDy)) : 0;
+    return {
+      count: n,
+      dx: +dx.toFixed(4),
+      dy: +dy.toFixed(4),
+      rawDx: +rawDx.toFixed(4),
+      rawDy: +rawDy.toFixed(4),
+      applied: applied
+    };
+  }
+  function saveLandingCorrection(origPt, fixedPt, trackId, contactT){
+    try {
+      var hist = readLandingCorrections();
+      hist.push({
+        at: Date.now(),
+        trackId: trackId || 'A',
+        contactT: isFinite(contactT) ? +Number(contactT).toFixed(3) : null,
+        orig: { nx: +origPt.nx.toFixed(4), ny: +origPt.ny.toFixed(4) },
+        fixed: { nx: +fixedPt.nx.toFixed(4), ny: +fixedPt.ny.toFixed(4) },
+        dx: +(fixedPt.nx - origPt.nx).toFixed(4),
+        dy: +(fixedPt.ny - origPt.ny).toFixed(4)
+      });
+      localStorage.setItem(LAND_CORR_KEY, JSON.stringify(hist.slice(-50)));
+    } catch(e){}
+    return computeLearnedBias();
+  }
+  function resetLearnedBias(){
+    try { localStorage.removeItem(LAND_CORR_KEY); } catch(e){}
+    return computeLearnedBias();
+  }
+  function applyLearnedBiasOnce(rec){
+    if (!rec || rec.userCorrected || rec.biasApplied) return rec;
+    var b = computeLearnedBias();
+    if (!b.applied) return rec;
+    var origPt = rec.origLanding || { nx: rec.nx, ny: rec.ny };
+    rec.origLanding = { nx: origPt.nx, ny: origPt.ny };
+    rec.rawAiLanding = { nx: origPt.nx, ny: origPt.ny };
+    rec.nx = Math.max(-1.15, Math.min(1.15, origPt.nx + b.dx));
+    rec.ny = Math.max(-1.15, Math.min(1.15, origPt.ny + b.dy));
+    rec.zone = evaluate({ nx: rec.nx, ny: rec.ny });
+    rec.biasApplied = { dx: b.dx, dy: b.dy, count: b.count };
+    if (rec.samples && rec.samples.length){
+      rec.samples[0].nx = rec.nx;
+      rec.samples[0].ny = rec.ny;
+    }
+    if (rec.dataPoints && rec.dataPoints.length){
+      rec.dataPoints[0].nx = rec.nx;
+      rec.dataPoints[0].ny = rec.ny;
+    }
+    diagEvent('learned-bias-applied',
+      'n=' + b.count + ' d=(' + b.dx.toFixed(3) + ',' + b.dy.toFixed(3) + ')');
+    return rec;
+  }
+  function biasText(b){
+    if (!b) b = computeLearnedBias();
+    if (!b.count) return '已學 0 筆（滿 5 筆自動套用中位數偏差校正，上限 ±0.12 盤寬）';
+    if (!b.applied) return '已學 ' + b.count + ' 筆 · 再加 ' + (5 - b.count) +
+      ' 筆自動套用（目前中位數 ' + (b.rawDx >= 0 ? '+' : '') + b.rawDx.toFixed(3) +
+      ', ' + (b.rawDy >= 0 ? '+' : '') + b.rawDy.toFixed(3) + '）';
+    return '已學 ' + b.count + ' 筆 · 已套用偏差 (' +
+      (b.dx >= 0 ? '+' : '') + b.dx.toFixed(3) + ', ' +
+      (b.dy >= 0 ? '+' : '') + b.dy.toFixed(3) + ')';
+  }
+  function biasBarHtml(){
+    var b = computeLearnedBias();
+    return '<div class="bias-bar' + (b.applied ? ' active' : '') + '" id="reportBiasBar">' +
+      '<span>' + escHtml(biasText(b)) + '</span>' +
+      '<button type="button" class="bias-reset-btn" data-reset-bias="1"' +
+      (b.count ? '' : ' disabled') + '>重設學習</button></div>';
+  }
+  function wireBiasReset(rootEl, recs){
+    if (!rootEl) return;
+    var btn = rootEl.querySelector('[data-reset-bias]');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      resetLearnedBias();
+      if (recs && recs.length) showResultSheet(recs);
+      syncFrameFixBiasText();
+      setLearnStatus('已重設落點偏差學習紀錄。');
+    });
+  }
+
+  /* ============================================================
+     PURE-JS OFFLINE STORE PKZIP + CRC-32 BUILDER (zero CDN)
+     Produces valid standards-compliant .zip readable by iOS Files,
+     macOS Archive Utility, Windows Explorer, and Python zipfile.
+     ============================================================ */
+  var _crcTable = null;
+  function crc32(bytes){
+    if (!_crcTable){
+      _crcTable = new Uint32Array(256);
+      for (var i = 0; i < 256; i++){
+        var c = i;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        _crcTable[i] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var j = 0; j < bytes.length; j++){
+      crc = _crcTable[(crc ^ bytes[j]) & 0xFF] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function utf8Bytes(str){
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(String(str));
+    var s = unescape(encodeURIComponent(String(str)));
+    var out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function buildStoreZip(files){
+    var locals = [], centrals = [];
+    var offset = 0;
+    for (var i = 0; i < files.length; i++){
+      var nameBytes = utf8Bytes(files[i].name);
+      var data = files[i].data instanceof Uint8Array ? files[i].data : new Uint8Array(files[i].data);
+      var crc = crc32(data);
+      var size = data.length;
+      var lh = new Uint8Array(30 + nameBytes.length);
+      var lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0x5621, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      locals.push(lh, data);
+
+      var ch = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x5621, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centrals.push(ch);
+
+      offset += lh.length + data.length;
+    }
+    var cdSize = 0;
+    for (var j = 0; j < centrals.length; j++) cdSize += centrals[j].length;
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+    return new Blob(locals.concat(centrals, [eocd]), { type:'application/zip' });
+  }
+  function buildAuditPayload(opts){
+    var recs = opts.recs || [];
+    var diag = buildDiagPack();
+    var bias = computeLearnedBias();
+    var refW = (opts.segment && opts.segment.geom && opts.segment.geom.stageW) ||
+      (video && video.videoWidth) || (stageSize().w || 844);
+    var comparisons = recs.map(function(rec, idx){
+      var orig = rec.origLanding || { nx:rec.nx, ny:rec.ny };
+      var cur = { nx:rec.nx, ny:rec.ny };
+      var dx = cur.nx - orig.nx, dy = cur.ny - orig.ny;
+      var estPx = Math.round(Math.hypot(dx, dy) * refW * 0.42);
+      return {
+        slot: rec.trackId || (idx === 0 ? 'A' : 'B'),
+        score: rec.score,
+        zone: rec.zone ? rec.zone.name : '',
+        userCorrected: !!rec.userCorrected,
+        biasApplied: rec.biasApplied || null,
+        aiOriginal: { nx:+orig.nx.toFixed(4), ny:+orig.ny.toFixed(4), t:rec.landingT || 0 },
+        current: { nx:+cur.nx.toFixed(4), ny:+cur.ny.toFixed(4), t:(rec.contactT !== undefined ? rec.contactT : (rec.landingT || 0)) },
+        deltaNorm: { dx:+dx.toFixed(4), dy:+dy.toFixed(4), dist:+Math.hypot(dx, dy).toFixed(4) },
+        deltaPxEst: estPx,
+        telemetry: rec.telemetry || null,
+        samplesCount: (rec.samples || []).length
+      };
+    });
+    var summaryLines = [
+      '爆旋陀螺落點分析 — 離線審計包 SUMMARY',
+      '生成時間: ' + new Date().toISOString(),
+      '標題: ' + (opts.title || '—'),
+      '畫質/錄影模式: ' + recPrefs.quality + ' · ' + (recPrefs.rawMode ? '純原片高清' : '合成 Overlay'),
+      '已學偏差 (中位數): ' + biasText(bias),
+      '------------------------------------------------------------'
+    ];
+    comparisons.forEach(function(c){
+      summaryLines.push(
+        '[' + c.slot + '] 分數 ' + c.score + ' · 落點區 ' + c.zone +
+        (c.userCorrected ? ' (用戶矯正✓)' : (c.biasApplied ? ' (套用偏差)' : ' (AI原判)'))
+      );
+      summaryLines.push(
+        '    AI 原判: (' + c.aiOriginal.nx + ', ' + c.aiOriginal.ny + ') @ ' + Number(c.aiOriginal.t).toFixed(3) + 's'
+      );
+      summaryLines.push(
+        '    目前落點: (' + c.current.nx + ', ' + c.current.ny + ') @ ' + Number(c.current.t).toFixed(3) + 's'
+      );
+      summaryLines.push(
+        '    偏差: d=(' + c.deltaNorm.dx + ', ' + c.deltaNorm.dy + ') · 約 ' + c.deltaPxEst + ' px · 樣本數 ' + c.samplesCount
+      );
+    });
+    if (opts.entry && typeof auditLibraryEntry === 'function'){
+      var af = auditLibraryEntry(opts.entry);
+      if (af && af.length){
+        summaryLines.push('------------------------------------------------------------');
+        summaryLines.push('自動審計發現 (' + af.length + ' 項):');
+        af.forEach(function(f){ summaryLines.push('  [' + f.sev + '] ' + f.text); });
+      }
+    }
+    var reportJson = {
+      kind:'beyblade-audit-pack',
+      version:1,
+      generatedAt:new Date().toISOString(),
+      title: opts.title || '',
+      qualityPrefs: { quality: recPrefs.quality, rawMode: !!recPrefs.rawMode },
+      learnedBias: bias,
+      correctionHistoryCount: readLandingCorrections().length,
+      comparisons: comparisons,
+      recs: recs.map(function(rec){
+        return {
+          trackId:rec.trackId, score:rec.score, zone:rec.zone,
+          nx:rec.nx, ny:rec.ny, origLanding:rec.origLanding || null,
+          userCorrected:!!rec.userCorrected, biasApplied:rec.biasApplied || null,
+          landingT:rec.landingT, contactT:rec.contactT,
+          telemetry:rec.telemetry, samples:(rec.samples || []).slice(0, 1200)
+        };
+      }),
+      diagnostic: diag
+    };
+    return {
+      jsonText: JSON.stringify(reportJson, null, 2),
+      summaryText: summaryLines.join('\n')
+    };
+  }
+  function shareOrDownloadFile(blob, filename, title){
+    var fileObj = null;
+    try { fileObj = new File([blob], filename, { type:blob.type || 'application/octet-stream' }); } catch(e){}
+    if (fileObj && navigator.canShare && navigator.canShare({ files:[fileObj] }) && navigator.share){
+      return navigator.share({ files:[fileObj], title: title || filename }).catch(function(err){
+        if (!err || err.name !== 'AbortError') downloadBlob(blob, filename);
+      });
+    }
+    downloadBlob(blob, filename);
+    return Promise.resolve();
+  }
+  function exportAuditPack(opts, forceZip){
+    opts = opts || {};
+    var blobPromise = opts.blob
+      ? Promise.resolve(opts.blob)
+      : (opts.entry && opts.entry.blobUrl
+          ? fetch(opts.entry.blobUrl).then(function(r){ return r.blob(); }).catch(function(){ return null; })
+          : Promise.resolve(null));
+    return blobPromise.then(function(videoBlob){
+      var payload = buildAuditPayload(opts);
+      var jsonBytes = utf8Bytes(payload.jsonText);
+      var sumBytes = utf8Bytes(payload.summaryText);
+      var totalBytes = (videoBlob ? videoBlob.size : 0) + jsonBytes.length + sumBytes.length;
+      var totalMb = totalBytes / 1048576;
+      var warnEl = document.getElementById('ffWarn');
+      if (totalMb > 50 && !forceZip){
+        var msg = '審計包約 ' + totalMb.toFixed(1) + ' MB（>50MB）。iPhone 建議分開分享片同 JSON，避免記憶體唔夠。';
+        if (warnEl){
+          warnEl.hidden = false;
+          warnEl.innerHTML = '<span>⚠ ' + escHtml(msg) + '</span>' +
+            '<span style="display:flex;gap:6px">' +
+            '<button type="button" class="btn" id="ffSplitShareBtn" style="min-height:30px;padding:3px 9px;font-size:11.5px">分開下載</button>' +
+            '<button type="button" class="btn primary" id="ffForceZipBtn" style="min-height:30px;padding:3px 9px;font-size:11.5px">照打包 ZIP</button></span>';
+          var sp = document.getElementById('ffSplitShareBtn');
+          var fz = document.getElementById('ffForceZipBtn');
+          if (sp) sp.onclick = function(){
+            warnEl.hidden = true;
+            var jName = stampName('bey-audit-report', 'json');
+            var sName = stampName('bey-audit-summary', 'txt');
+            downloadBlob(new Blob([jsonBytes], { type:'application/json' }), jName);
+            downloadBlob(new Blob([sumBytes], { type:'text/plain;charset=utf-8' }), sName);
+            if (videoBlob){
+              var extS = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
+              downloadBlob(videoBlob, opts.blobName || stampName('bey-video', extS));
+            }
+          };
+          if (fz) fz.onclick = function(){ warnEl.hidden = true; exportAuditPack(opts, true); };
+          return null;
+        }
+        var separate = confirm(msg + '\n\n撳「確定」分開下載；撳「取消」照打包單一 ZIP。');
+        if (separate){
+          downloadBlob(new Blob([jsonBytes], { type:'application/json' }), stampName('bey-audit-report', 'json'));
+          downloadBlob(new Blob([sumBytes], { type:'text/plain;charset=utf-8' }), stampName('bey-audit-summary', 'txt'));
+          if (videoBlob){
+            var ext2 = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
+            downloadBlob(videoBlob, opts.blobName || stampName('bey-video', ext2));
+          }
+          return null;
+        }
+      }
+      var files = [
+        { name:'audit_report.json', data:jsonBytes },
+        { name:'SUMMARY.txt', data:sumBytes }
+      ];
+      var finalize = function(){
+        var zipBlob = buildStoreZip(files);
+        var zipName = stampName('bey-audit-pack', 'zip');
+        setLearnStatus('已匯出審計包：' + zipName + '（' + (zipBlob.size / 1048576).toFixed(2) + ' MB）');
+        var rsn = document.getElementById('resultShareNote');
+        if (rsn) rsn.textContent = '審計包 ' + zipName + '（' + (zipBlob.size / 1048576).toFixed(2) + ' MB）已備妥。';
+        shareOrDownloadFile(zipBlob, zipName, '爆旋陀螺審計包');
+        return { zipBlob:zipBlob, zipName:zipName, files:files.map(function(f){ return f.name; }) };
+      };
+      if (videoBlob){
+        return videoBlob.arrayBuffer().then(function(buf){
+          var ext = (videoBlob.type && videoBlob.type.indexOf('mp4') >= 0) ||
+            (opts.blobName && /\.mp4$/i.test(opts.blobName)) ? 'mp4' : 'webm';
+          files.unshift({ name:'video.' + ext, data:new Uint8Array(buf) });
+          return finalize();
+        });
+      }
+      return finalize();
+    });
+  }
+
+  /* ============================================================
+     FRAME-BY-FRAME VIDEO LANDING CORRECTOR MODAL (#frameFixModal)
+     - A/B switcher for dual-bey matches
+     - Auto-seek to AI landing t - 0.5s
+     - Scrubber, Play/Pause, Prev/Next frame, 1/30s <-> 1/60s step
+     - Press-and-drag crosshair aiming + floating 2.5x circular loupe
+     - Orange square guide + AI original dashed pin + pixel delta
+     - Saves to localStorage ('beyLandingCorrections') + IndexedDB libPersist
+     ============================================================ */
+  var ffCtx = {
+    open:false, recs:[], entry:null, segment:null, blob:null,
+    blobUrl:'', blobName:'', title:'', activeIdx:0,
+    stepSec:1/30, aimUV:null, dragging:false, tempUrl:false,
+    geom:null
+  };
+  function syncFrameFixBiasText(){
+    var el = document.getElementById('ffBiasText');
+    if (el) el.textContent = biasText(computeLearnedBias());
+    var rb = document.getElementById('ffResetBiasBtn');
+    if (rb) rb.disabled = !computeLearnedBias().count;
+  }
+  function ffCurrentGeom(){
+    if (ffCtx.segment && ffCtx.segment.geom) return ffCtx.segment.geom;
+    return postGeomSnapshot ? postGeomSnapshot() : null;
+  }
+  function ffBuildInverseH(geom){
+    if (!geom || !geom.corners || geom.corners.length !== 4) return null;
+    var A = [], b = [];
+    var dst = [[-1,-1],[1,-1],[1,1],[-1,1]];
+    for (var i = 0; i < 4; i++){
+      var fx = geom.corners[i].x, fy = geom.corners[i].y;
+      var X = dst[i][0], Y = dst[i][1];
+      A.push([fx, fy, 1, 0, 0, 0, -X*fx, -X*fy]); b.push(X);
+      A.push([0, 0, 0, fx, fy, 1, -Y*fx, -Y*fy]); b.push(Y);
+    }
+    var h = solveLinear(A, b);
+    if (!h) return null;
+    return [h[0],h[1],h[2],h[3],h[4],h[5],h[6],h[7],1];
+  }
+  function ffUvToScore(u, v){
+    var g = ffCtx.geom;
+    var inv = ffBuildInverseH(g);
+    if (inv && g && g.railStage){
+      var o = applyH(inv, u, v);
+      var r = g.railStage;
+      return {
+        nx: (u - r.cx) / Math.max(r.rx, 0.01),
+        ny: (v - r.cy) / Math.max(r.ry, 0.01),
+        ox: o.x, oy: o.y
+      };
+    }
+    /* Fallback to direct stage/norm mapping */
+    var s = stageSize();
+    var p = toNorm(u * s.w, v * s.h);
+    return { nx:p.nx, ny:p.ny, ox:(u - 0.5) * 2, oy:(v - 0.5) * 2 };
+  }
+  function ffScoreToUv(nx, ny){
+    var g = ffCtx.geom;
+    if (g && g.railStage){
+      var r = g.railStage;
+      return { u: r.cx + nx * r.rx, v: r.cy + ny * r.ry };
+    }
+    var s = stageSize();
+    var px = toPx({ nx:nx, ny:ny });
+    return { u: px.x / Math.max(s.w, 1), v: px.y / Math.max(s.h, 1) };
+  }
+  function ffActiveRec(){
+    return (ffCtx.recs && ffCtx.recs[ffCtx.activeIdx]) || null;
+  }
+  function ffRenderFrame(pointerClientX, pointerClientY){
+    var vid = document.getElementById('ffVideo');
+    var cvs = document.getElementById('ffCanvas');
+    var loupe = document.getElementById('ffLoupe');
+    if (!vid || !cvs) return;
+    var vw = vid.videoWidth || 640, vh = vid.videoHeight || 360;
+    if (cvs.width !== vw || cvs.height !== vh){
+      cvs.width = vw; cvs.height = vh;
+    }
+    var c = cvs.getContext('2d');
+    c.clearRect(0, 0, vw, vh);
+    try { c.drawImage(vid, 0, 0, vw, vh); } catch(e){}
+    /* Orange stadium square guide */
+    var g = ffCtx.geom;
+    if (g && g.corners && g.corners.length === 4){
+      c.save();
+      c.strokeStyle = 'rgba(255,148,26,0.92)';
+      c.lineWidth = Math.max(2, vw * 0.004);
+      c.beginPath();
+      c.moveTo(g.corners[0].x * vw, g.corners[0].y * vh);
+      for (var i = 1; i < 4; i++) c.lineTo(g.corners[i].x * vw, g.corners[i].y * vh);
+      c.closePath();
+      c.stroke();
+      c.restore();
+    }
+    var rec = ffActiveRec();
+    var activeColor = ffCtx.activeIdx === 1 ? '#FF4FA3' : '#2E9BFF';
+    /* Draw AI original landing pin (dashed crosshair) */
+    if (rec){
+      var origPt = rec.origLanding || { nx:rec.nx, ny:rec.ny };
+      var ouv = ffScoreToUv(origPt.nx, origPt.ny);
+      var ox = ouv.u * vw, oy = ouv.v * vh;
+      c.save();
+      c.strokeStyle = '#FFD95E';
+      c.lineWidth = Math.max(2, vw * 0.003);
+      c.setLineDash([6, 4]);
+      c.beginPath();
+      c.arc(ox, oy, Math.max(10, vw * 0.022), 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(ox - 16, oy); c.lineTo(ox + 16, oy);
+      c.moveTo(ox, oy - 16); c.lineTo(ox, oy + 16);
+      c.stroke();
+      c.setLineDash([]);
+      c.font = 'bold ' + Math.max(12, Math.round(vw * 0.022)) + 'px sans-serif';
+      c.fillStyle = '#FFD95E';
+      c.fillText('AI 原判', ox + 14, oy - 12);
+      c.restore();
+    }
+    /* Draw user preview crosshair */
+    var aim = ffCtx.aimUV;
+    if (aim){
+      var ax = aim.u * vw, ay = aim.v * vh;
+      c.save();
+      c.strokeStyle = activeColor;
+      c.lineWidth = Math.max(2.5, vw * 0.004);
+      c.beginPath();
+      c.arc(ax, ay, Math.max(10, vw * 0.022), 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(ax - 22, ay); c.lineTo(ax + 22, ay);
+      c.moveTo(ax, ay - 22); c.lineTo(ax, ay + 22);
+      c.stroke();
+      c.fillStyle = activeColor;
+      c.beginPath();
+      c.arc(ax, ay, Math.max(3, vw * 0.005), 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    /* Update stats readout */
+    var stEl = document.getElementById('ffDeltaText');
+    if (stEl){
+      if (rec && aim){
+        var orig = rec.origLanding || { nx:rec.nx, ny:rec.ny };
+        var fixed = ffUvToScore(aim.u, aim.v);
+        var origUv = ffScoreToUv(orig.nx, orig.ny);
+        var pxDist = Math.round(Math.hypot((aim.u - origUv.u) * vw, (aim.v - origUv.v) * vh));
+        stEl.innerHTML = 'AI 原判 (' + orig.nx.toFixed(2) + ',' + orig.ny.toFixed(2) + ') → 預覽 (' +
+          fixed.nx.toFixed(2) + ',' + fixed.ny.toFixed(2) + ') · <span class="ff-delta">偏差 ' + pxDist + ' px</span>';
+      } else if (aim){
+        stEl.textContent = '已選畫面點 (' + aim.u.toFixed(3) + ', ' + aim.v.toFixed(3) + ')';
+      } else {
+        stEl.textContent = '喺畫面拖動／撳實放大鏡瞄準陀螺第一下掂盤位置';
+      }
+    }
+    /* Floating 2.5x circular loupe above finger */
+    if (loupe){
+      if (ffCtx.dragging && aim && isFinite(pointerClientX) && isFinite(pointerClientY)){
+        var lw = loupe.width, lh = loupe.height;
+        var lc = loupe.getContext('2d');
+        lc.clearRect(0, 0, lw, lh);
+        lc.save();
+        lc.beginPath();
+        lc.arc(lw / 2, lh / 2, lw / 2 - 2, 0, Math.PI * 2);
+        lc.clip();
+        var zoom = 2.5;
+        var srcW = vw / zoom * (lw / Math.max(vw, 1)) * 2.2;
+        var srcH = srcW;
+        var sx = aim.u * vw - srcW / 2;
+        var sy = aim.v * vh - srcH / 2;
+        try {
+          lc.drawImage(vid, sx, sy, srcW, srcH, 0, 0, lw, lh);
+        } catch(e){}
+        /* Fine crosshair inside loupe */
+        lc.strokeStyle = activeColor;
+        lc.lineWidth = 1.8;
+        lc.beginPath();
+        lc.moveTo(lw / 2 - 14, lh / 2); lc.lineTo(lw / 2 + 14, lh / 2);
+        lc.moveTo(lw / 2, lh / 2 - 14); lc.lineTo(lw / 2, lh / 2 + 14);
+        lc.stroke();
+        lc.restore();
+        var lx = Math.max(8, Math.min(window.innerWidth - lw - 8, pointerClientX - lw / 2));
+        var ly = Math.max(8, pointerClientY - lh - 28);
+        if (ly < 8) ly = Math.min(window.innerHeight - lh - 8, pointerClientY + 28);
+        loupe.style.left = Math.round(lx) + 'px';
+        loupe.style.top = Math.round(ly) + 'px';
+        loupe.classList.add('show');
+      } else {
+        loupe.classList.remove('show');
+      }
+    }
+  }
+  function ffUpdateTimeUi(){
+    var vid = document.getElementById('ffVideo');
+    var scrub = document.getElementById('ffScrub');
+    var tEl = document.getElementById('ffTime');
+    var badge = document.getElementById('ffStageBadge');
+    if (!vid) return;
+    var cur = vid.currentTime || 0;
+    var dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 10;
+    if (scrub){
+      scrub.max = dur.toFixed(3);
+      if (!scrub.__dragging) scrub.value = cur.toFixed(3);
+    }
+    if (tEl) tEl.textContent = cur.toFixed(3) + 's / ' + dur.toFixed(2) + 's';
+    if (badge) badge.textContent = '格 ' + (ffCtx.activeIdx === 1 ? 'B 粉紅' : 'A 藍') +
+      ' · ' + cur.toFixed(3) + 's · 步距 ' + (ffCtx.stepSec < 0.025 ? '1/60s' : '1/30s');
+  }
+  function ffSeekTo(t){
+    var vid = document.getElementById('ffVideo');
+    if (!vid) return;
+    var dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 9999;
+    var next = Math.max(0, Math.min(dur, t));
+    try { vid.currentTime = next; } catch(e){}
+    ffUpdateTimeUi();
+  }
+  function ffSyncTabs(){
+    var wrap = document.getElementById('ffAbTabs');
+    if (!wrap) return;
+    var dual = ffCtx.recs && ffCtx.recs.length > 1;
+    var bTab = wrap.querySelector('[data-idx="1"]');
+    if (bTab) bTab.hidden = !dual;
+    wrap.querySelectorAll('.ff-ab-tab').forEach(function(btn){
+      var idx = Number(btn.getAttribute('data-idx'));
+      btn.classList.toggle('active', idx === ffCtx.activeIdx);
+      btn.setAttribute('aria-pressed', idx === ffCtx.activeIdx ? 'true' : 'false');
+    });
+  }
+  function closeFrameFixModal(){
+    var modal = document.getElementById('frameFixModal');
+    var vid = document.getElementById('ffVideo');
+    var loupe = document.getElementById('ffLoupe');
+    if (vid){ vid.pause(); }
+    if (loupe) loupe.classList.remove('show');
+    if (ffCtx.tempUrl && ffCtx.blobUrl){
+      try { URL.revokeObjectURL(ffCtx.blobUrl); } catch(e){}
+    }
+    ffCtx.open = false; ffCtx.dragging = false; ffCtx.tempUrl = false;
+    if (modal) modal.hidden = true;
+  }
+  function openFrameFixModal(opts){
+    opts = opts || {};
+    var modal = document.getElementById('frameFixModal');
+    var vid = document.getElementById('ffVideo');
+    if (!modal || !vid) return;
+    ffCtx.open = true;
+    ffCtx.recs = opts.recs || [];
+    ffCtx.entry = opts.entry || null;
+    ffCtx.segment = opts.segment || null;
+    ffCtx.blob = opts.blob || null;
+    ffCtx.blobName = opts.blobName || '';
+    ffCtx.title = opts.title || '拉片改落點';
+    ffCtx.activeIdx = 0;
+    ffCtx.geom = ffCurrentGeom();
+    ffCtx.tempUrl = false;
+    var url = opts.blobUrl || '';
+    if (!url && opts.blob){
+      url = URL.createObjectURL(opts.blob);
+      ffCtx.tempUrl = true;
+    }
+    ffCtx.blobUrl = url;
+    var rec0 = ffActiveRec();
+    ffCtx.aimUV = rec0 ? ffScoreToUv(rec0.nx, rec0.ny) : { u:0.5, v:0.5 };
+    var warnEl = document.getElementById('ffWarn');
+    if (warnEl) warnEl.hidden = true;
+    var tEl = document.getElementById('ffTitle');
+    if (tEl) tEl.textContent = '⌖ ' + ffCtx.title;
+    ffSyncTabs();
+    syncFrameFixBiasText();
+    modal.hidden = false;
+    vid.pause();
+    var targetT = 0;
+    if (rec0){
+      var lt = isFinite(rec0.contactT) ? rec0.contactT
+        : (rec0.postInfo && isFinite(rec0.postInfo.landingSegT) ? rec0.postInfo.landingSegT
+        : (isFinite(rec0.landingT) ? rec0.landingT : 0));
+      targetT = Math.max(0, lt - 0.5);
+    }
+    var doReady = function(){
+      ffSeekTo(targetT);
+      ffRenderFrame();
+    };
+    if (url){
+      if (vid.src !== url){
+        vid.src = url;
+        vid.load();
+      }
+      if (vid.readyState >= 1) doReady();
+      else vid.addEventListener('loadedmetadata', doReady, { once:true });
+    } else {
+      ffRenderFrame();
+    }
+  }
+  (function wireFrameFixModal(){
+    var modal = document.getElementById('frameFixModal');
+    if (!modal) return;
+    var vid = document.getElementById('ffVideo');
+    var cvs = document.getElementById('ffCanvas');
+    var scrub = document.getElementById('ffScrub');
+    var playBtn = document.getElementById('ffPlayBtn');
+    var prevBtn = document.getElementById('ffPrevBtn');
+    var nextBtn = document.getElementById('ffNextBtn');
+    var stepBtn = document.getElementById('ffStepBtn');
+    var confirmBtn = document.getElementById('ffConfirmBtn');
+    var exportBtn = document.getElementById('ffExportBtn');
+    var closeBtn = document.getElementById('ffCloseBtn');
+    var resetBiasBtn = document.getElementById('ffResetBiasBtn');
+    var tabs = document.getElementById('ffAbTabs');
+
+    function eventToCanvasUv(ev){
+      var rect = cvs.getBoundingClientRect();
+      var vw = vid.videoWidth || cvs.width || 640;
+      var vh = vid.videoHeight || cvs.height || 360;
+      var scale = Math.min(rect.width / vw, rect.height / vh);
+      var dw = vw * scale, dh = vh * scale;
+      var ox = (rect.width - dw) / 2, oy = (rect.height - dh) / 2;
+      var u = Math.max(0, Math.min(1, (ev.clientX - rect.left - ox) / Math.max(dw, 1)));
+      var v = Math.max(0, Math.min(1, (ev.clientY - rect.top - oy) / Math.max(dh, 1)));
+      return { u:u, v:v };
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeFrameFixModal);
+    if (tabs) tabs.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-idx]');
+      if (!b) return;
+      var idx = Number(b.getAttribute('data-idx'));
+      if (!ffCtx.recs[idx]) return;
+      ffCtx.activeIdx = idx;
+      var rec = ffActiveRec();
+      ffCtx.aimUV = rec ? ffScoreToUv(rec.nx, rec.ny) : { u:0.5, v:0.5 };
+      ffSyncTabs();
+      ffUpdateTimeUi();
+      ffRenderFrame();
+    });
+    if (vid){
+      vid.addEventListener('seeked', function(){ ffUpdateTimeUi(); ffRenderFrame(); });
+      vid.addEventListener('timeupdate', function(){ ffUpdateTimeUi(); if (!vid.paused) ffRenderFrame(); });
+      vid.addEventListener('play', function(){ if (playBtn) playBtn.textContent = '⏸ 暫停'; });
+      vid.addEventListener('pause', function(){ if (playBtn) playBtn.textContent = '▶ 播'; });
+    }
+    if (playBtn) playBtn.addEventListener('click', function(){
+      if (!vid) return;
+      if (vid.paused) tryPlayVideo(vid); else vid.pause();
+    });
+    if (prevBtn) prevBtn.addEventListener('click', function(){
+      if (vid) vid.pause();
+      ffSeekTo((vid ? vid.currentTime : 0) - ffCtx.stepSec);
+    });
+    if (nextBtn) nextBtn.addEventListener('click', function(){
+      if (vid) vid.pause();
+      ffSeekTo((vid ? vid.currentTime : 0) + ffCtx.stepSec);
+    });
+    if (stepBtn) stepBtn.addEventListener('click', function(){
+      ffCtx.stepSec = ffCtx.stepSec < 0.025 ? 1/30 : 1/60;
+      stepBtn.textContent = ffCtx.stepSec < 0.025 ? '步距：1/60s (16.7ms)' : '步距：1/30s (33ms)';
+      ffUpdateTimeUi();
+    });
+    if (scrub){
+      scrub.addEventListener('pointerdown', function(){ scrub.__dragging = true; });
+      scrub.addEventListener('pointerup', function(){ scrub.__dragging = false; });
+      scrub.addEventListener('input', function(){
+        if (vid) vid.pause();
+        ffSeekTo(Number(scrub.value));
+      });
+    }
+    if (cvs){
+      cvs.addEventListener('pointerdown', function(ev){
+        if (!ffCtx.open) return;
+        ev.preventDefault();
+        if (vid) vid.pause();
+        ffCtx.dragging = true;
+        try { cvs.setPointerCapture(ev.pointerId); } catch(e){}
+        ffCtx.aimUV = eventToCanvasUv(ev);
+        ffRenderFrame(ev.clientX, ev.clientY);
+      });
+      cvs.addEventListener('pointermove', function(ev){
+        if (!ffCtx.dragging) return;
+        ev.preventDefault();
+        ffCtx.aimUV = eventToCanvasUv(ev);
+        ffRenderFrame(ev.clientX, ev.clientY);
+      });
+      var endDrag = function(){
+        if (!ffCtx.dragging) return;
+        ffCtx.dragging = false;
+        ffRenderFrame();
+      };
+      cvs.addEventListener('pointerup', endDrag);
+      cvs.addEventListener('pointercancel', endDrag);
+    }
+    if (confirmBtn) confirmBtn.addEventListener('click', function(){
+      var rec = ffActiveRec();
+      if (!ffCtx.aimUV) return;
+      var pt = ffUvToScore(ffCtx.aimUV.u, ffCtx.aimUV.v);
+      var t = vid ? +Number(vid.currentTime || 0).toFixed(3) : 0;
+      if (rec){
+        var origPt = rec.origLanding || { nx:rec.nx, ny:rec.ny };
+        if (!rec.origLanding) rec.origLanding = { nx:origPt.nx, ny:origPt.ny };
+        rec.nx = pt.nx; rec.ny = pt.ny;
+        rec.contactT = t;
+        rec.landingEst = false;
+        rec.userCorrected = true;
+        if (rec.samples && rec.samples.length){
+          rec.samples[0].nx = pt.nx; rec.samples[0].ny = pt.ny;
+          rec.samples[0].ox = pt.ox; rec.samples[0].oy = pt.oy;
+          rec.samples[0].landSource = 'user-corrected';
+          rec.samples[0].landEst = false;
+        }
+        if (rec.dataPoints && rec.dataPoints.length){
+          rec.dataPoints[0].nx = pt.nx; rec.dataPoints[0].ny = pt.ny;
+          rec.dataPoints[0].est = false;
+        }
+        rec.zone = evaluate({ nx:pt.nx, ny:pt.ny });
+        saveLandingCorrection(origPt, { nx:pt.nx, ny:pt.ny }, rec.trackId || (ffCtx.activeIdx === 1 ? 'B' : 'A'), t);
+        diagEvent('framefix-user-corrected',
+          (rec.trackId || 'A') + ' @ ' + t + 's (' + origPt.nx.toFixed(2) + ',' + origPt.ny.toFixed(2) +
+          ') -> (' + pt.nx.toFixed(2) + ',' + pt.ny.toFixed(2) + ')');
+      }
+      if (ffCtx.entry){
+        ffCtx.entry.recs = ffCtx.recs;
+        if (ffCtx.recs[0] && ffCtx.recs[0].zone) ffCtx.entry.zone = ffCtx.recs[0].zone.name;
+        if (typeof libPersist === 'function') libPersist(ffCtx.entry);
+        if (typeof renderLibrary === 'function') renderLibrary();
+      }
+      syncFrameFixBiasText();
+      if (ffCtx.recs.length && !resultSheet.hidden){
+        showResultSheet(ffCtx.recs);
+      }
+      closeFrameFixModal();
+      setLearnStatus('✓ 已確認並記低' + (rec ? '陀螺 ' + (rec.trackId || 'A') : '') +
+        ' 落點（' + t.toFixed(3) + 's）。' + biasText(computeLearnedBias()));
+    });
+    if (exportBtn) exportBtn.addEventListener('click', function(){
+      exportAuditPack({
+        recs: ffCtx.recs,
+        blob: ffCtx.blob,
+        blobName: ffCtx.blobName,
+        title: ffCtx.title,
+        segment: ffCtx.segment,
+        entry: ffCtx.entry
+      });
+    });
+    if (resetBiasBtn) resetBiasBtn.addEventListener('click', function(){
+      resetLearnedBias();
+      syncFrameFixBiasText();
+      if (lastReportRecs && lastReportRecs.length && !resultSheet.hidden)
+        showResultSheet(lastReportRecs);
+    });
+    document.addEventListener('keydown', function(ev){
+      if (ev.key === 'Escape' && ffCtx.open) closeFrameFixModal();
+    });
+  })();
+
+  /* Sync recording quality/mode button labels from persisted prefs on startup */
+  syncLearnUi();
+
+  /* Lightweight read/test API for automated audit verification */
+  window.__beyAudit = {
+    computeLearnedBias: computeLearnedBias,
+    saveLandingCorrection: saveLandingCorrection,
+    resetLearnedBias: resetLearnedBias,
+    applyLearnedBiasOnce: applyLearnedBiasOnce,
+    buildStoreZip: buildStoreZip,
+    openFrameFixModal: openFrameFixModal,
+    closeFrameFixModal: closeFrameFixModal,
+    exportAuditPack: exportAuditPack,
+    getRecPrefs: function(){ return { quality:recPrefs.quality, rawMode:!!recPrefs.rawMode, fps:RECORD_FPS, bitrate:RECORD_BITRATE }; }
+  };
+
   setCardHidden(true);
 })();
 </script>
