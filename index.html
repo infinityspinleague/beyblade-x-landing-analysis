@@ -1481,6 +1481,12 @@
     white-space:nowrap; }
   .post-replay .pr-controls .voice-btn.active{ background:#FF7A1A;
     color:#1D0F00; border-color:#FF7A1A; }
+  .post-replay .pr-controls .post-fix-btn{ border:1.5px solid #FFB020;
+    background:rgba(255,176,32,.18); color:#FFE094; border-radius:999px;
+    padding:5px 12px; font-size:12.5px; font-weight:900; min-height:36px;
+    white-space:nowrap; cursor:pointer; }
+  .post-replay .pr-controls .post-fix-btn:active{ background:#FFB020; color:#1D0F00; }
+  .post-replay canvas#postReplayCanvas{ cursor:crosshair; }
   .result-sheet.compact .post-replay{ display:none; }
   .final-report{ margin-top:12px; border-top:1.5px solid var(--border);
     padding-top:11px; }
@@ -10514,7 +10520,10 @@
         manualLock:manualLock(),
         autoRecord:recordArmed,
         recording:{ w:recordCanvas.width, h:recordCanvas.height,
+          quality:recPrefs.quality, rawMode:!!recPrefs.rawMode,
+          usingRaw:!!recordUsingRaw,
           fpsTarget:RECORD_FPS, bitrate:RECORD_BITRATE,
+          learnedBias:(typeof computeLearnedBias === 'function' ? computeLearnedBias() : null),
           mime:recordMime || null, frames:recordFrameCount,
           compositeFps:(recorder && recordStartedAt)
             ? Math.round(recordFrameCount /
@@ -16778,6 +16787,9 @@
       classification: classification, history: state.records,
       scoreCap: scored.scoreCap, capReasons: scored.quality.reasons
     });
+    if (!isDemoRec && typeof applyLearnedBiasOnce === 'function'){
+      applyLearnedBiasOnce(rec);
+    }
     return rec;
   }
 
@@ -18535,17 +18547,19 @@
       '<div class="play-bar" id="clipPlayBar"></div>' +
       '<div class="rate-row" id="clipRateRow"></div></div>' +
       replayHtml + '</section>' +
+      (typeof biasBarHtml === 'function' ? biasBarHtml() : '') +
       '<div class="btn-row sheet-actions">' +
       '<button class="btn primary grow main-btn" id="againBtn" type="button">' +
       (r.source && r.source.indexOf('上載') === 0
         ? '📤 再分析一段片' : '再測') + '</button>' +
       '<button class="btn correct-btn" id="correctLandBtn" type="button">⌖ 手動改落點</button>' +
+      '<button class="btn audit-zip-btn" id="resultAuditZipBtn" type="button">📦 匯出審計包</button>' +
       '<button class="btn grow" id="resultShareBtn" type="button"' +
         (sharePending ? ' hidden' : '') + '>分享俾助手</button>' +
       '<button class="btn" id="resultCloseBtn" type="button">收起</button></div>' +
       '<p class="rshare-note" id="resultShareNote">' +
-      (sharePending ? '呢局已自動存入🎞影片庫；錄影仲錄緊，撳「■ 停錄影」段片會自動補入影片庫，之後先出分享掣。'
-        : recordArmed ? '影片＋診斷包已備好，撳分享揀 Muse。'
+      (sharePending ? '呢局已自動存入🎞影片庫；撳「⌖ 手動改落點」或者喺播片講解撳「⌖ 喺呢格改落點」都可以直接喺真實畫面改落點。'
+        : recordArmed ? '影片＋審計包已備好，可拉片改落點或匯出 ZIP。'
         : '') + '</p>';
     /* Recording overlay: same icon-first summary, two short lines. */
     lastReportLines = [
@@ -18562,7 +18576,24 @@
     resultSheet.hidden = false;
     resultSheet.scrollTop = 0;
     drawTrajectoryMap(r, recs);
-    /* Wire up big ⌖ 手動改落點 button -> tap directly on #trajCanvas */
+    if (typeof wireBiasReset === 'function') wireBiasReset(resultSheet, recs);
+    var azBtn = document.getElementById('resultAuditZipBtn');
+    if (azBtn && typeof exportAuditPack === 'function'){
+      azBtn.addEventListener('click', function(){
+        exportAuditPack({
+          recs: recs,
+          blob: lastVideoBlob || (lastReportLibraryEntry && lastReportLibraryEntry.blob) || null,
+          blobName: lastVideoName || (lastReportLibraryEntry && lastReportLibraryEntry.clipName) || '',
+          title: '即時分析 ' + (r.zone ? r.zone.name : ''),
+          segment: lastPostSegment || null,
+          entry: lastReportLibraryEntry || null
+        });
+      });
+    }
+    /* Wire up big ⌖ 手動改落點 button:
+       1) Real captured segment.frames (works EVEN while recording is still rolling or OFF!)
+       2) HD video blob when stopped/uploaded (preferSegment when rotated/live recording)
+       3) Fallback to 3D stadium bowl tap ONLY if neither real frames nor video exists. */
     (function wireManualCorrection(){
       var cBtn = document.getElementById('correctLandBtn');
       var cHint = document.getElementById('correctHint');
@@ -18570,6 +18601,41 @@
       if (!cBtn || !tCanvas) return;
       var correcting = false;
       cBtn.addEventListener('click', function(){
+        var hasSeg = !!(lastPostSegment && lastPostSegment.frames && lastPostSegment.frames.length);
+        var hasVid = !!(lastVideoBlob || lastVideoUrl || (lastReportLibraryEntry && lastReportLibraryEntry.blobUrl));
+        if ((hasSeg || hasVid) && typeof openFrameFixModal === 'function'){
+          var libEntry = lastReportLibraryEntry || null;
+          openFrameFixModal({
+            recs: recs,
+            segment: hasSeg ? lastPostSegment : null,
+            preferSegment: hasSeg && (!hasVid || (recorder && recorder.state !== 'inactive') || (lastPostSegment.geom && lastPostSegment.geom.videoRotated)),
+            initialT: (typeof postReplay !== 'undefined' && postReplay && postReplay.seg === lastPostSegment && isFinite(postReplay.t)) ? postReplay.t : null,
+            blob: lastVideoBlob || (libEntry && libEntry.blob) || null,
+            blobUrl: lastVideoUrl || (libEntry && libEntry.blobUrl) || '',
+            blobName: lastVideoName || (libEntry && libEntry.clipName) || '',
+            entry: libEntry,
+            title: '喺真實畫面改落點'
+          });
+          return;
+        }
+        if (recorder && recorder.state !== 'inactive'){
+          if (!confirm('錄影仲錄緊，要自動停錄影先可以拉段片逐格改落點。即刻停錄影並開啟矯正器？')) return;
+          cBtn.disabled = true;
+          cBtn.textContent = '停錄影中…';
+          pendingFrameFixCallback = function(blob, url, name){
+            cBtn.disabled = false;
+            cBtn.textContent = '⌖ 手動改落點';
+            if (typeof openFrameFixModal === 'function'){
+              openFrameFixModal({
+                recs: recs, blob: blob, blobUrl: url, blobName: name,
+                segment: lastPostSegment || null, title: '剛錄影局數'
+              });
+            }
+          };
+          stopRecording(true);
+          return;
+        }
+        /* Fallback: 3D stadium bowl tap correction */
         correcting = !correcting;
         cBtn.classList.toggle('active', correcting);
         cBtn.textContent = correcting ? '取消改落點' : '⌖ 手動改落點';
@@ -18596,15 +18662,14 @@
         r.zone = evaluate({ nx: pt.nx, ny: pt.ny });
         r.landingEst = false;
         r.userCorrected = true;
-        try {
-          var hist = JSON.parse(localStorage.getItem('beyLandingCorrections') || '[]');
-          hist.push({
-            at: Date.now(), orig: origPt, fixed: pt,
-            dx: +(pt.nx - origPt.nx).toFixed(4),
-            dy: +(pt.ny - origPt.ny).toFixed(4)
-          });
-          localStorage.setItem('beyLandingCorrections', JSON.stringify(hist.slice(-50)));
-        } catch(e){}
+        if (typeof saveLandingCorrection === 'function'){
+          saveLandingCorrection(origPt, pt, r.trackId || 'A', r.landingT || 0);
+        }
+        if (lastReportLibraryEntry){
+          lastReportLibraryEntry.recs = recs;
+          if (recs[0] && recs[0].zone) lastReportLibraryEntry.zone = recs[0].zone.name;
+          if (typeof libPersist === 'function') libPersist(lastReportLibraryEntry);
+        }
         diagEvent('landing-user-corrected',
           '(' + origPt.nx.toFixed(2) + ',' + origPt.ny.toFixed(2) + ') -> (' +
           pt.nx.toFixed(2) + ',' + pt.ny.toFixed(2) + ')');
@@ -25378,6 +25443,7 @@
       '</div>' +
       '<div class="pr-controls">' +
       '<button type="button" class="play-btn" id="postPlayBtn">⏸ 暫停</button>' +
+      '<button type="button" class="post-fix-btn" id="postFixBtn">⌖ 喺呢格改落點</button>' +
       '<input type="range" id="postRange" min="0" max="10" step="0.05" aria-label="重播時間">' +
       '<span class="pr-time" id="postTime">0.0 秒</span>' +
       '<button type="button" class="voice-btn" id="postVoiceBtn" aria-pressed="false">🔊 語音講解</button>' +
@@ -25526,8 +25592,8 @@
         c.setLineDash([]); c.globalAlpha = 1;
       }
       var land = rec.samples[0];
-      var lockSecR = rec.openingLockSec || 0;
-      if (land && rel >= lockSecR - 0.02){
+      var lockSecR = rec.userCorrected ? 0 : (rec.openingLockSec || 0);
+      if (land && (rec.userCorrected || rel >= lockSecR - 0.02)){
         var lp = XY(land);
         /* A landing pin never sits outside the stadium: if the
            stored display pair is stale/off-stage, place it from
@@ -25538,12 +25604,13 @@
           lp = { x:(rrL.cx + land.nx * rrL.rx) * w,
                  y:(rrL.cy + land.ny * rrL.ry) * h };
         }
-        c.beginPath(); c.arc(lp.x, lp.y, 7, 0, Math.PI * 2);
-        c.strokeStyle = '#FFD95E'; c.lineWidth = 2.6; c.stroke();
-        c.fillStyle = '#FFD95E';
+        c.beginPath(); c.arc(lp.x, lp.y, 8, 0, Math.PI * 2);
+        c.strokeStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
+        c.lineWidth = 3; c.stroke();
+        c.fillStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
         c.font = '900 11px "Noto Sans TC", sans-serif';
         c.textAlign = 'center';
-        c.fillText('落點', lp.x, lp.y - 12);
+        c.fillText(rec.userCorrected ? '落點✓' : '落點', lp.x, lp.y - 12);
       }
       /* Interpolated marker + honest state: stepwise last-
          sample drawing stuck the ring on the old spot then
@@ -25710,6 +25777,26 @@
       if (postReplay.playing) stopPostReplay();
       else startPostReplay();
     });
+    var openRealFrameFix = function(){
+      stopPostReplay();
+      if (typeof openFrameFixModal === 'function'){
+        openFrameFixModal({
+          recs: recs,
+          segment: postReplay.seg,
+          preferSegment: true,
+          initialT: postReplay.t,
+          blob: (lastVideoBlob || (lastReportLibraryEntry && lastReportLibraryEntry.blob)) || null,
+          blobUrl: lastVideoUrl || (lastReportLibraryEntry && lastReportLibraryEntry.blobUrl) || '',
+          blobName: lastVideoName || (lastReportLibraryEntry && lastReportLibraryEntry.clipName) || '',
+          entry: lastReportLibraryEntry || null,
+          title: '喺真實畫面改落點'
+        });
+      }
+    };
+    var fixBtn = document.getElementById('postFixBtn');
+    if (fixBtn) fixBtn.addEventListener('click', openRealFrameFix);
+    var prCanvas = document.getElementById('postReplayCanvas');
+    if (prCanvas) prCanvas.addEventListener('click', openRealFrameFix);
     var voiceBtn = document.getElementById('postVoiceBtn');
     if (voiceBtn) voiceBtn.addEventListener('click', function(){
       postReplay.voice = !postReplay.voice;
@@ -26972,6 +27059,7 @@
     if (entry.seeded){ closeLibrary(); showSeededReport(entry); return; }
     if (entry.recs && entry.recs.length){
       closeLibrary();
+      lastReportLibraryEntry = entry;
       lastPostSegment = entry.segment;
       ensureReportShown(entry.recs, false);
       return;
@@ -28218,6 +28306,7 @@
           '播片講解同軌跡圖喺報告入面。');
       } else if (act === 'report'){
         closeLibrary();
+        lastReportLibraryEntry = entry;
         lastPostSegment = entry.segment;
         ensureReportShown(entry.recs, false);
         setHint('<b>影片庫重睇：</b>' + entry.title + '（' +
@@ -28267,6 +28356,31 @@
           } else tryPlayVideo(player);
           (wrap || player).scrollIntoView({ behavior:'smooth',
             block:'nearest' });
+        }
+      } else if (act === 'framefix' && (entry.blobUrl || (entry.segment && entry.segment.frames && entry.segment.frames.length))){
+        lastReportLibraryEntry = entry;
+        if (typeof openFrameFixModal === 'function'){
+          openFrameFixModal({
+            recs: (entry.recs && entry.recs.length) ? entry.recs : [],
+            blob: entry.blob || null,
+            blobUrl: entry.blobUrl || '',
+            blobName: entry.clipName || (entry.title || 'beyblade-clip'),
+            segment: entry.segment || null,
+            preferSegment: !!(entry.segment && entry.segment.frames && entry.segment.frames.length && (!entry.blobUrl || (entry.segment.geom && entry.segment.geom.videoRotated))),
+            entry: entry,
+            title: entry.title || '影片庫片段'
+          });
+        }
+      } else if (act === 'auditzip' && (entry.blobUrl || (entry.recs && entry.recs.length))){
+        if (typeof exportAuditPack === 'function'){
+          exportAuditPack({
+            recs: (entry.recs && entry.recs.length) ? entry.recs : [],
+            blob: entry.blob || null,
+            blobName: entry.clipName || '',
+            title: entry.title || '影片庫片段',
+            segment: entry.segment || null,
+            entry: entry
+          });
         }
       } else if (act === 'download'){
         var a = document.createElement('a');
@@ -29492,12 +29606,119 @@
      - Orange square guide + AI original dashed pin + pixel delta
      - Saves to localStorage ('beyLandingCorrections') + IndexedDB libPersist
      ============================================================ */
+  var lastReportLibraryEntry = null;
   var ffCtx = {
-    open:false, recs:[], entry:null, segment:null, blob:null,
+    open:false, mode:'video', recs:[], entry:null, segment:null, blob:null,
     blobUrl:'', blobName:'', title:'', activeIdx:0,
     stepSec:1/30, aimUV:null, dragging:false, tempUrl:false,
-    geom:null
+    geom:null, segIdx:0, segPlaying:false, segRaf:null, segLastTs:0,
+    segFrameCanvas:null, segOffCanvas:null
   };
+  function ffCleanSegCanvas(){
+    if (!ffCtx.segFrameCanvas) ffCtx.segFrameCanvas = document.createElement('canvas');
+    if (!ffCtx.segOffCanvas) ffCtx.segOffCanvas = document.createElement('canvas');
+    return ffCtx.segFrameCanvas;
+  }
+  function ffSegTime(){
+    var seg = ffCtx.segment;
+    if (!seg || !seg.frames || !seg.frames.length) return 0;
+    var f = seg.frames[Math.max(0, Math.min(seg.frames.length - 1, ffCtx.segIdx))];
+    return f ? f.t : 0;
+  }
+  function ffSegIndexAt(t){
+    var seg = ffCtx.segment;
+    if (!seg || !seg.frames || !seg.frames.length) return 0;
+    var frames = seg.frames, lo = 0, hi = frames.length - 1;
+    if (t <= frames[0].t) return 0;
+    if (t >= frames[hi].t) return hi;
+    while (lo < hi){
+      var mid = (lo + hi + 1) >> 1;
+      if (frames[mid].t <= t) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  }
+  function ffStopSegPlay(){
+    ffCtx.segPlaying = false;
+    if (ffCtx.segRaf){ cancelAnimationFrame(ffCtx.segRaf); ffCtx.segRaf = null; }
+    var playBtn = document.getElementById('ffPlayBtn');
+    if (playBtn && ffCtx.mode === 'segment') playBtn.textContent = '▶ 播';
+  }
+  function ffStartSegPlay(){
+    var seg = ffCtx.segment;
+    if (!seg || !seg.frames || seg.frames.length < 2) return;
+    ffStopSegPlay();
+    ffCtx.segPlaying = true;
+    ffCtx.segLastTs = performance.now();
+    var playBtn = document.getElementById('ffPlayBtn');
+    if (playBtn) playBtn.textContent = '⏸ 暫停';
+    var startT = ffSegTime();
+    var endT = seg.frames[seg.frames.length - 1].t;
+    var curT = startT >= endT - 0.02 ? seg.frames[0].t : startT;
+    function tick(now){
+      if (!ffCtx.segPlaying || !ffCtx.open) return;
+      var dt = Math.min(0.1, (now - ffCtx.segLastTs) / 1000);
+      ffCtx.segLastTs = now;
+      curT += dt;
+      if (curT >= endT){
+        ffCtx.segIdx = seg.frames.length - 1;
+        ffUpdateTimeUi(); ffRenderFrame();
+        ffStopSegPlay();
+        return;
+      }
+      ffCtx.segIdx = ffSegIndexAt(curT);
+      ffUpdateTimeUi();
+      ffRenderFrame();
+      ffCtx.segRaf = requestAnimationFrame(tick);
+    }
+    ffCtx.segRaf = requestAnimationFrame(tick);
+  }
+  function ffDrawSegmentCleanCanvas(){
+    var seg = ffCtx.segment;
+    if (!seg || !seg.frames || !seg.frames.length) return null;
+    var geom = seg.geom || ffCtx.geom;
+    var w = Math.max(320, Math.min(960, Math.round(geom && geom.stageW ? geom.stageW : 640)));
+    var aspect = (geom && geom.stageW && geom.stageH) ? (geom.stageW / Math.max(geom.stageH, 1)) : (16 / 9);
+    var h = Math.max(200, Math.round(w / aspect));
+    var out = ffCleanSegCanvas();
+    if (out.width !== w || out.height !== h){ out.width = w; out.height = h; }
+    var off = ffCtx.segOffCanvas;
+    if (off.width !== seg.PW || off.height !== seg.PH){ off.width = seg.PW; off.height = seg.PH; }
+    var frame = seg.frames[Math.max(0, Math.min(seg.frames.length - 1, ffCtx.segIdx))];
+    var octx = off.getContext('2d');
+    var img = octx.createImageData(seg.PW, seg.PH);
+    var mask = seg.map && seg.map.mask;
+    for (var p = 0; p < seg.PW * seg.PH; p++){
+      var o = p * 4;
+      if (mask && !mask[p]){
+        img.data[o] = 10; img.data[o + 1] = 14; img.data[o + 2] = 20; img.data[o + 3] = 255;
+        continue;
+      }
+      var fv = frame.data[p];
+      img.data[o] = ((fv >> 11) & 31) * 8.2258;
+      img.data[o + 1] = ((fv >> 5) & 63) * 4.0476;
+      img.data[o + 2] = (fv & 31) * 8.2258;
+      img.data[o + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    var c = out.getContext('2d');
+    c.fillStyle = '#050608';
+    c.fillRect(0, 0, w, h);
+    c.save();
+    c.translate(w / 2, h / 2);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    if (geom && geom.videoRotated){
+      c.rotate((geom.landscapeFlip ? 90 : -90) * Math.PI / 180);
+      var dw = h, dh = w;
+      var sc = Math.max(dw / seg.PW, dh / seg.PH);
+      c.drawImage(off, -seg.PW * sc / 2, -seg.PH * sc / 2, seg.PW * sc, seg.PH * sc);
+    } else {
+      var sc2 = Math.max(w / seg.PW, h / seg.PH);
+      c.drawImage(off, -seg.PW * sc2 / 2, -seg.PH * sc2 / 2, seg.PW * sc2, seg.PH * sc2);
+    }
+    c.restore();
+    return out;
+  }
   function syncFrameFixBiasText(){
     var el = document.getElementById('ffBiasText');
     if (el) el.textContent = biasText(computeLearnedBias());
@@ -29506,7 +29727,7 @@
   }
   function ffCurrentGeom(){
     if (ffCtx.segment && ffCtx.segment.geom) return ffCtx.segment.geom;
-    return postGeomSnapshot ? postGeomSnapshot() : null;
+    return (typeof postGeomSnapshot === 'function') ? postGeomSnapshot() : null;
   }
   function ffBuildInverseH(geom){
     if (!geom || !geom.corners || geom.corners.length !== 4) return null;
@@ -29534,10 +29755,19 @@
         ox: o.x, oy: o.y
       };
     }
-    /* Fallback to direct stage/norm mapping */
     var s = stageSize();
     var p = toNorm(u * s.w, v * s.h);
     return { nx:p.nx, ny:p.ny, ox:(u - 0.5) * 2, oy:(v - 0.5) * 2 };
+  }
+  function ffPtToUv(pt){
+    var g = ffCtx.geom;
+    if (g && isFinite(pt.ox) && isFinite(pt.oy) && typeof postOuterToStageFrac === 'function'){
+      var f = postOuterToStageFrac(g, { nx:pt.ox, ny:pt.oy });
+      if (isFinite(f.x) && isFinite(f.y) && f.x >= -0.05 && f.x <= 1.05 && f.y >= -0.05 && f.y <= 1.05){
+        return { u:f.x, v:f.y };
+      }
+    }
+    return ffScoreToUv(pt.nx, pt.ny);
   }
   function ffScoreToUv(nx, ny){
     var g = ffCtx.geom;
@@ -29552,19 +29782,35 @@
   function ffActiveRec(){
     return (ffCtx.recs && ffCtx.recs[ffCtx.activeIdx]) || null;
   }
+  function ffRecOrigPt(rec){
+    if (!rec) return null;
+    if (rec.origLanding) return rec.origLanding;
+    var s0 = rec.samples && rec.samples[0];
+    return { nx:rec.nx, ny:rec.ny, ox:s0 && isFinite(s0.ox) ? s0.ox : undefined, oy:s0 && isFinite(s0.oy) ? s0.oy : undefined };
+  }
   function ffRenderFrame(pointerClientX, pointerClientY){
     var vid = document.getElementById('ffVideo');
     var cvs = document.getElementById('ffCanvas');
     var loupe = document.getElementById('ffLoupe');
-    if (!vid || !cvs) return;
-    var vw = vid.videoWidth || 640, vh = vid.videoHeight || 360;
+    if (!cvs) return;
+    var srcEl = null, vw = 640, vh = 360;
+    if (ffCtx.mode === 'segment'){
+      srcEl = ffDrawSegmentCleanCanvas();
+      if (srcEl){ vw = srcEl.width; vh = srcEl.height; }
+    } else if (vid){
+      srcEl = vid;
+      vw = vid.videoWidth || 640;
+      vh = vid.videoHeight || 360;
+    }
     if (cvs.width !== vw || cvs.height !== vh){
       cvs.width = vw; cvs.height = vh;
     }
     var c = cvs.getContext('2d');
     c.clearRect(0, 0, vw, vh);
-    try { c.drawImage(vid, 0, 0, vw, vh); } catch(e){}
-    /* Orange stadium square guide */
+    if (srcEl){
+      try { c.drawImage(srcEl, 0, 0, vw, vh); } catch(e){}
+    }
+    /* Orange stadium square + green Xtreme rail guide */
     var g = ffCtx.geom;
     if (g && g.corners && g.corners.length === 4){
       c.save();
@@ -29575,28 +29821,36 @@
       for (var i = 1; i < 4; i++) c.lineTo(g.corners[i].x * vw, g.corners[i].y * vh);
       c.closePath();
       c.stroke();
+      if (g.railStage){
+        var rr = g.railStage;
+        c.beginPath();
+        c.ellipse(rr.cx * vw, rr.cy * vh, Math.max(4, rr.rx * vw), Math.max(4, rr.ry * vh), 0, 0, Math.PI * 2);
+        c.strokeStyle = 'rgba(53,224,101,0.72)';
+        c.lineWidth = Math.max(1.5, vw * 0.003);
+        c.stroke();
+      }
       c.restore();
     }
     var rec = ffActiveRec();
     var activeColor = ffCtx.activeIdx === 1 ? '#FF4FA3' : '#2E9BFF';
-    /* Draw AI original landing pin (dashed crosshair) */
+    /* Draw AI original landing pin (dashed yellow crosshair) */
     if (rec){
-      var origPt = rec.origLanding || { nx:rec.nx, ny:rec.ny };
-      var ouv = ffScoreToUv(origPt.nx, origPt.ny);
+      var origPt = ffRecOrigPt(rec);
+      var ouv = ffPtToUv(origPt);
       var ox = ouv.u * vw, oy = ouv.v * vh;
       c.save();
       c.strokeStyle = '#FFD95E';
-      c.lineWidth = Math.max(2, vw * 0.003);
+      c.lineWidth = Math.max(2, vw * 0.0035);
       c.setLineDash([6, 4]);
       c.beginPath();
-      c.arc(ox, oy, Math.max(10, vw * 0.022), 0, Math.PI * 2);
+      c.arc(ox, oy, Math.max(10, vw * 0.024), 0, Math.PI * 2);
       c.stroke();
       c.beginPath();
       c.moveTo(ox - 16, oy); c.lineTo(ox + 16, oy);
       c.moveTo(ox, oy - 16); c.lineTo(ox, oy + 16);
       c.stroke();
       c.setLineDash([]);
-      c.font = 'bold ' + Math.max(12, Math.round(vw * 0.022)) + 'px sans-serif';
+      c.font = 'bold ' + Math.max(12, Math.round(vw * 0.024)) + 'px sans-serif';
       c.fillStyle = '#FFD95E';
       c.fillText('AI 原判', ox + 14, oy - 12);
       c.restore();
@@ -29607,9 +29861,9 @@
       var ax = aim.u * vw, ay = aim.v * vh;
       c.save();
       c.strokeStyle = activeColor;
-      c.lineWidth = Math.max(2.5, vw * 0.004);
+      c.lineWidth = Math.max(2.5, vw * 0.0045);
       c.beginPath();
-      c.arc(ax, ay, Math.max(10, vw * 0.022), 0, Math.PI * 2);
+      c.arc(ax, ay, Math.max(10, vw * 0.024), 0, Math.PI * 2);
       c.stroke();
       c.beginPath();
       c.moveTo(ax - 22, ay); c.lineTo(ax + 22, ay);
@@ -29617,7 +29871,7 @@
       c.stroke();
       c.fillStyle = activeColor;
       c.beginPath();
-      c.arc(ax, ay, Math.max(3, vw * 0.005), 0, Math.PI * 2);
+      c.arc(ax, ay, Math.max(3, vw * 0.006), 0, Math.PI * 2);
       c.fill();
       c.restore();
     }
@@ -29625,21 +29879,21 @@
     var stEl = document.getElementById('ffDeltaText');
     if (stEl){
       if (rec && aim){
-        var orig = rec.origLanding || { nx:rec.nx, ny:rec.ny };
+        var orig = ffRecOrigPt(rec);
         var fixed = ffUvToScore(aim.u, aim.v);
-        var origUv = ffScoreToUv(orig.nx, orig.ny);
+        var origUv = ffPtToUv(orig);
         var pxDist = Math.round(Math.hypot((aim.u - origUv.u) * vw, (aim.v - origUv.v) * vh));
         stEl.innerHTML = 'AI 原判 (' + orig.nx.toFixed(2) + ',' + orig.ny.toFixed(2) + ') → 預覽 (' +
           fixed.nx.toFixed(2) + ',' + fixed.ny.toFixed(2) + ') · <span class="ff-delta">偏差 ' + pxDist + ' px</span>';
       } else if (aim){
         stEl.textContent = '已選畫面點 (' + aim.u.toFixed(3) + ', ' + aim.v.toFixed(3) + ')';
       } else {
-        stEl.textContent = '喺畫面拖動／撳實放大鏡瞄準陀螺第一下掂盤位置';
+        stEl.textContent = '喺真實畫面拖動／撳實放大鏡瞄準陀螺第一下掂盤位置';
       }
     }
     /* Floating 2.5x circular loupe above finger */
     if (loupe){
-      if (ffCtx.dragging && aim && isFinite(pointerClientX) && isFinite(pointerClientY)){
+      if (ffCtx.dragging && srcEl && aim && isFinite(pointerClientX) && isFinite(pointerClientY)){
         var lw = loupe.width, lh = loupe.height;
         var lc = loupe.getContext('2d');
         lc.clearRect(0, 0, lw, lh);
@@ -29648,16 +29902,15 @@
         lc.arc(lw / 2, lh / 2, lw / 2 - 2, 0, Math.PI * 2);
         lc.clip();
         var zoom = 2.5;
-        var srcW = vw / zoom * (lw / Math.max(vw, 1)) * 2.2;
+        var srcW = Math.max(40, vw / zoom * 0.45);
         var srcH = srcW;
         var sx = aim.u * vw - srcW / 2;
         var sy = aim.v * vh - srcH / 2;
         try {
-          lc.drawImage(vid, sx, sy, srcW, srcH, 0, 0, lw, lh);
+          lc.drawImage(srcEl, sx, sy, srcW, srcH, 0, 0, lw, lh);
         } catch(e){}
-        /* Fine crosshair inside loupe */
         lc.strokeStyle = activeColor;
-        lc.lineWidth = 1.8;
+        lc.lineWidth = 2;
         lc.beginPath();
         lc.moveTo(lw / 2 - 14, lh / 2); lc.lineTo(lw / 2 + 14, lh / 2);
         lc.moveTo(lw / 2, lh / 2 - 14); lc.lineTo(lw / 2, lh / 2 + 14);
@@ -29679,18 +29932,39 @@
     var scrub = document.getElementById('ffScrub');
     var tEl = document.getElementById('ffTime');
     var badge = document.getElementById('ffStageBadge');
-    if (!vid) return;
-    var cur = vid.currentTime || 0;
-    var dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 10;
-    if (scrub){
-      scrub.max = dur.toFixed(3);
-      if (!scrub.__dragging) scrub.value = cur.toFixed(3);
+    if (ffCtx.mode === 'segment' && ffCtx.segment && ffCtx.segment.frames && ffCtx.segment.frames.length){
+      var frames = ffCtx.segment.frames;
+      var t0 = frames[0].t, dur = frames[frames.length - 1].t;
+      var cur = ffSegTime();
+      if (scrub){
+        scrub.min = t0.toFixed(3);
+        scrub.max = dur.toFixed(3);
+        if (!scrub.__dragging) scrub.value = cur.toFixed(3);
+      }
+      if (tEl) tEl.textContent = cur.toFixed(2) + 's · 格 ' + (ffCtx.segIdx + 1) + '/' + frames.length;
+      if (badge) badge.textContent = '實拍格 ' + (ffCtx.activeIdx === 1 ? 'B 粉紅' : 'A 藍') +
+        ' · #' + (ffCtx.segIdx + 1) + '/' + frames.length + ' · ' + cur.toFixed(2) + 's';
+      return;
     }
-    if (tEl) tEl.textContent = cur.toFixed(3) + 's / ' + dur.toFixed(2) + 's';
-    if (badge) badge.textContent = '格 ' + (ffCtx.activeIdx === 1 ? 'B 粉紅' : 'A 藍') +
-      ' · ' + cur.toFixed(3) + 's · 步距 ' + (ffCtx.stepSec < 0.025 ? '1/60s' : '1/30s');
+    if (!vid) return;
+    var curV = vid.currentTime || 0;
+    var durV = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 10;
+    if (scrub){
+      scrub.min = '0';
+      scrub.max = durV.toFixed(3);
+      if (!scrub.__dragging) scrub.value = curV.toFixed(3);
+    }
+    if (tEl) tEl.textContent = curV.toFixed(3) + 's / ' + durV.toFixed(2) + 's';
+    if (badge) badge.textContent = 'HD 格 ' + (ffCtx.activeIdx === 1 ? 'B 粉紅' : 'A 藍') +
+      ' · ' + curV.toFixed(3) + 's · 步距 ' + (ffCtx.stepSec < 0.025 ? '1/60s' : '1/30s');
   }
   function ffSeekTo(t){
+    if (ffCtx.mode === 'segment' && ffCtx.segment && ffCtx.segment.frames && ffCtx.segment.frames.length){
+      ffCtx.segIdx = ffSegIndexAt(t);
+      ffUpdateTimeUi();
+      ffRenderFrame();
+      return;
+    }
     var vid = document.getElementById('ffVideo');
     if (!vid) return;
     var dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 9999;
@@ -29714,6 +29988,7 @@
     var modal = document.getElementById('frameFixModal');
     var vid = document.getElementById('ffVideo');
     var loupe = document.getElementById('ffLoupe');
+    ffStopSegPlay();
     if (vid){ vid.pause(); }
     if (loupe) loupe.classList.remove('show');
     if (ffCtx.tempUrl && ffCtx.blobUrl){
@@ -29727,6 +30002,7 @@
     var modal = document.getElementById('frameFixModal');
     var vid = document.getElementById('ffVideo');
     if (!modal || !vid) return;
+    ffStopSegPlay();
     ffCtx.open = true;
     ffCtx.recs = opts.recs || [];
     ffCtx.entry = opts.entry || null;
@@ -29743,22 +30019,41 @@
       ffCtx.tempUrl = true;
     }
     ffCtx.blobUrl = url;
+    var hasSeg = !!(ffCtx.segment && ffCtx.segment.frames && ffCtx.segment.frames.length);
+    ffCtx.mode = (hasSeg && (opts.preferSegment || !url)) ? 'segment' : 'video';
     var rec0 = ffActiveRec();
-    ffCtx.aimUV = rec0 ? ffScoreToUv(rec0.nx, rec0.ny) : { u:0.5, v:0.5 };
+    if (rec0){
+      var s0 = rec0.samples && rec0.samples[0];
+      ffCtx.aimUV = ffPtToUv({ nx:rec0.nx, ny:rec0.ny, ox:s0 && s0.ox, oy:s0 && s0.oy });
+    } else {
+      ffCtx.aimUV = { u:0.5, v:0.5 };
+    }
     var warnEl = document.getElementById('ffWarn');
     if (warnEl) warnEl.hidden = true;
     var tEl = document.getElementById('ffTitle');
     if (tEl) tEl.textContent = '⌖ ' + ffCtx.title;
+    var stepBtn = document.getElementById('ffStepBtn');
+    if (stepBtn) stepBtn.hidden = ffCtx.mode === 'segment';
+    var playBtn = document.getElementById('ffPlayBtn');
+    if (playBtn) playBtn.textContent = '▶ 播';
     ffSyncTabs();
     syncFrameFixBiasText();
     modal.hidden = false;
     vid.pause();
     var targetT = 0;
-    if (rec0){
-      var lt = isFinite(rec0.contactT) ? rec0.contactT
-        : (rec0.postInfo && isFinite(rec0.postInfo.landingSegT) ? rec0.postInfo.landingSegT
-        : (isFinite(rec0.landingT) ? rec0.landingT : 0));
-      targetT = Math.max(0, lt - 0.5);
+    if (isFinite(opts.initialT)){
+      targetT = Math.max(0, opts.initialT);
+    } else if (rec0){
+      var lt = (ffCtx.mode === 'segment' && rec0.postInfo && isFinite(rec0.postInfo.landingSegT))
+        ? rec0.postInfo.landingSegT
+        : (isFinite(rec0.contactT) ? rec0.contactT
+          : (rec0.postInfo && isFinite(rec0.postInfo.landingSegT) ? rec0.postInfo.landingSegT
+          : (isFinite(rec0.landingT) ? rec0.landingT : 0)));
+      targetT = Math.max(0, lt - (ffCtx.mode === 'segment' ? 0.35 : 0.5));
+    }
+    if (ffCtx.mode === 'segment'){
+      ffSeekTo(targetT);
+      return;
     }
     var doReady = function(){
       ffSeekTo(targetT);
@@ -29793,8 +30088,8 @@
 
     function eventToCanvasUv(ev){
       var rect = cvs.getBoundingClientRect();
-      var vw = vid.videoWidth || cvs.width || 640;
-      var vh = vid.videoHeight || cvs.height || 360;
+      var vw = cvs.width || 640;
+      var vh = cvs.height || 360;
       var scale = Math.min(rect.width / vw, rect.height / vh);
       var dw = vw * scale, dh = vh * scale;
       var ox = (rect.width - dw) / 2, oy = (rect.height - dh) / 2;
@@ -29810,26 +30105,45 @@
       if (!ffCtx.recs[idx]) return;
       ffCtx.activeIdx = idx;
       var rec = ffActiveRec();
-      ffCtx.aimUV = rec ? ffScoreToUv(rec.nx, rec.ny) : { u:0.5, v:0.5 };
+      if (rec){
+        var s0 = rec.samples && rec.samples[0];
+        ffCtx.aimUV = ffPtToUv({ nx:rec.nx, ny:rec.ny, ox:s0 && s0.ox, oy:s0 && s0.oy });
+      }
       ffSyncTabs();
       ffUpdateTimeUi();
       ffRenderFrame();
     });
     if (vid){
-      vid.addEventListener('seeked', function(){ ffUpdateTimeUi(); ffRenderFrame(); });
-      vid.addEventListener('timeupdate', function(){ ffUpdateTimeUi(); if (!vid.paused) ffRenderFrame(); });
-      vid.addEventListener('play', function(){ if (playBtn) playBtn.textContent = '⏸ 暫停'; });
-      vid.addEventListener('pause', function(){ if (playBtn) playBtn.textContent = '▶ 播'; });
+      vid.addEventListener('seeked', function(){ if (ffCtx.mode === 'video'){ ffUpdateTimeUi(); ffRenderFrame(); } });
+      vid.addEventListener('timeupdate', function(){ if (ffCtx.mode === 'video'){ ffUpdateTimeUi(); if (!vid.paused) ffRenderFrame(); } });
+      vid.addEventListener('play', function(){ if (ffCtx.mode === 'video' && playBtn) playBtn.textContent = '⏸ 暫停'; });
+      vid.addEventListener('pause', function(){ if (ffCtx.mode === 'video' && playBtn) playBtn.textContent = '▶ 播'; });
     }
     if (playBtn) playBtn.addEventListener('click', function(){
+      if (ffCtx.mode === 'segment'){
+        if (ffCtx.segPlaying) ffStopSegPlay(); else ffStartSegPlay();
+        return;
+      }
       if (!vid) return;
       if (vid.paused) tryPlayVideo(vid); else vid.pause();
     });
     if (prevBtn) prevBtn.addEventListener('click', function(){
+      if (ffCtx.mode === 'segment' && ffCtx.segment && ffCtx.segment.frames){
+        ffStopSegPlay();
+        ffCtx.segIdx = Math.max(0, ffCtx.segIdx - 1);
+        ffUpdateTimeUi(); ffRenderFrame();
+        return;
+      }
       if (vid) vid.pause();
       ffSeekTo((vid ? vid.currentTime : 0) - ffCtx.stepSec);
     });
     if (nextBtn) nextBtn.addEventListener('click', function(){
+      if (ffCtx.mode === 'segment' && ffCtx.segment && ffCtx.segment.frames){
+        ffStopSegPlay();
+        ffCtx.segIdx = Math.min(ffCtx.segment.frames.length - 1, ffCtx.segIdx + 1);
+        ffUpdateTimeUi(); ffRenderFrame();
+        return;
+      }
       if (vid) vid.pause();
       ffSeekTo((vid ? vid.currentTime : 0) + ffCtx.stepSec);
     });
@@ -29842,7 +30156,8 @@
       scrub.addEventListener('pointerdown', function(){ scrub.__dragging = true; });
       scrub.addEventListener('pointerup', function(){ scrub.__dragging = false; });
       scrub.addEventListener('input', function(){
-        if (vid) vid.pause();
+        if (ffCtx.mode === 'segment') ffStopSegPlay();
+        else if (vid) vid.pause();
         ffSeekTo(Number(scrub.value));
       });
     }
@@ -29850,7 +30165,8 @@
       cvs.addEventListener('pointerdown', function(ev){
         if (!ffCtx.open) return;
         ev.preventDefault();
-        if (vid) vid.pause();
+        if (ffCtx.mode === 'segment') ffStopSegPlay();
+        else if (vid) vid.pause();
         ffCtx.dragging = true;
         try { cvs.setPointerCapture(ev.pointerId); } catch(e){}
         ffCtx.aimUV = eventToCanvasUv(ev);
@@ -29874,12 +30190,20 @@
       var rec = ffActiveRec();
       if (!ffCtx.aimUV) return;
       var pt = ffUvToScore(ffCtx.aimUV.u, ffCtx.aimUV.v);
-      var t = vid ? +Number(vid.currentTime || 0).toFixed(3) : 0;
+      var t = ffCtx.mode === 'segment'
+        ? +Number(ffSegTime()).toFixed(3)
+        : (vid ? +Number(vid.currentTime || 0).toFixed(3) : 0);
       if (rec){
-        var origPt = rec.origLanding || { nx:rec.nx, ny:rec.ny };
-        if (!rec.origLanding) rec.origLanding = { nx:origPt.nx, ny:origPt.ny };
+        var origPt = ffRecOrigPt(rec);
+        if (!rec.origLanding){
+          rec.origLanding = { nx:origPt.nx, ny:origPt.ny };
+          if (isFinite(origPt.ox) && isFinite(origPt.oy)){
+            rec.origLanding.ox = origPt.ox; rec.origLanding.oy = origPt.oy;
+          }
+        }
         rec.nx = pt.nx; rec.ny = pt.ny;
         rec.contactT = t;
+        rec.openingLockSec = 0;
         rec.landingEst = false;
         rec.userCorrected = true;
         if (rec.samples && rec.samples.length){
@@ -29895,22 +30219,30 @@
         rec.zone = evaluate({ nx:pt.nx, ny:pt.ny });
         saveLandingCorrection(origPt, { nx:pt.nx, ny:pt.ny }, rec.trackId || (ffCtx.activeIdx === 1 ? 'B' : 'A'), t);
         diagEvent('framefix-user-corrected',
-          (rec.trackId || 'A') + ' @ ' + t + 's (' + origPt.nx.toFixed(2) + ',' + origPt.ny.toFixed(2) +
+          (rec.trackId || 'A') + ' [' + ffCtx.mode + '] @ ' + t + 's (' + origPt.nx.toFixed(2) + ',' + origPt.ny.toFixed(2) +
           ') -> (' + pt.nx.toFixed(2) + ',' + pt.ny.toFixed(2) + ')');
       }
-      if (ffCtx.entry){
-        ffCtx.entry.recs = ffCtx.recs;
-        if (ffCtx.recs[0] && ffCtx.recs[0].zone) ffCtx.entry.zone = ffCtx.recs[0].zone.name;
-        if (typeof libPersist === 'function') libPersist(ffCtx.entry);
+      var targetEntry = ffCtx.entry || lastReportLibraryEntry;
+      if (targetEntry){
+        targetEntry.recs = ffCtx.recs;
+        if (ffCtx.recs[0] && ffCtx.recs[0].zone) targetEntry.zone = ffCtx.recs[0].zone.name;
+        if (typeof libPersist === 'function') libPersist(targetEntry);
         if (typeof renderLibrary === 'function') renderLibrary();
       }
       syncFrameFixBiasText();
-      if (ffCtx.recs.length && !resultSheet.hidden){
-        showResultSheet(ffCtx.recs);
-      }
+      var savedMode = ffCtx.mode;
+      var savedRecs = ffCtx.recs;
       closeFrameFixModal();
+      if (savedRecs.length && !resultSheet.hidden){
+        showResultSheet(savedRecs);
+        if (savedMode === 'segment' && typeof postReplay !== 'undefined' && postReplay && postReplay.seg){
+          stopPostReplay();
+          postReplay.t = Math.max(postReplay.startT || 0, Math.min(postReplay.endT || t, t));
+          drawPostReplay();
+        }
+      }
       setLearnStatus('✓ 已確認並記低' + (rec ? '陀螺 ' + (rec.trackId || 'A') : '') +
-        ' 落點（' + t.toFixed(3) + 's）。' + biasText(computeLearnedBias()));
+        ' 落點（' + t.toFixed(2) + 's）。' + biasText(computeLearnedBias()));
     });
     if (exportBtn) exportBtn.addEventListener('click', function(){
       exportAuditPack({
