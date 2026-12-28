@@ -1,3 +1,9 @@
-# 爆旋陀螺落點分析
+# InfinitySpin
 
-手機瀏覽器開 HTTPS 連結打橫即可開鏡頭測試 BX-10 落點、雙陀螺追蹤、凹位／外圍加速 ×N 同 3D 報告。
+Spinning-top landing point, rail acceleration, and dual-top tracking PWA (bilingual Traditional Chinese / English).
+
+- **Web App / PWA**: https://infinityspinleague.github.io/beyblade-x-landing-analysis/
+- **Privacy Policy / 私隱政策**: https://infinityspinleague.github.io/beyblade-x-landing-analysis/privacy.html
+- **Terms of Use / 使用條款**: https://infinityspinleague.github.io/beyblade-x-landing-analysis/terms.html
+- **Support / 支援中心**: https://infinityspinleague.github.io/beyblade-x-landing-analysis/support.html
+- **Contact**: infinityspinl@gmail.com

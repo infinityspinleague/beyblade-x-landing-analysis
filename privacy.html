@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#07090D" />
+<meta name="color-scheme" content="dark" />
+<title>私隱政策 / Privacy Policy — InfinitySpin</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+<style>
+  * { box-sizing: border-box; }
+  :root { --bg:#07090D; --card:#0F131B; --border:#232C3B; --ink:#F3F7FC; --muted:#97A8BE; --orange:#FF8A1F; --blue:#2E9BFF; --green:#35E065; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif; line-height:1.7; padding:0 16px 48px; }
+  .wrap { max-width:780px; margin:0 auto; }
+  header { position:sticky; top:0; z-index:10; background:rgba(7,9,13,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:14px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .brand { display:inline-flex; align-items:center; gap:9px; color:#fff; text-decoration:none; font-weight:900; font-size:18px; letter-spacing:.2px; }
+  .brand img { width:28px; height:28px; border-radius:7px; }
+  .brand span { color:var(--orange); }
+  nav { display:flex; gap:8px; flex-wrap:wrap; }
+  nav a { color:var(--muted); text-decoration:none; font-size:13px; font-weight:700; padding:6px 11px; border-radius:999px; border:1px solid var(--border); background:#121824; }
+  nav a.active, nav a:hover { color:#fff; border-color:var(--orange); }
+  .lang-switch { margin:18px 0 6px; display:flex; gap:8px; }
+  .lang-switch a { font-size:12.5px; font-weight:800; color:var(--blue); text-decoration:none; padding:4px 10px; border-radius:999px; border:1px solid rgba(46,155,255,.4); background:rgba(46,155,255,.1); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px 20px; margin:16px 0; }
+  h1 { margin:0 0 6px; font-size:24px; color:#fff; }
+  h2 { margin:22px 0 8px; font-size:17px; color:var(--orange); }
+  p, li { color:#D3DFEE; font-size:14.5px; }
+  ul { padding-left:20px; margin:6px 0 12px; }
+  .meta { font-size:12.5px; color:var(--muted); margin:0 0 14px; }
+  .badge { display:inline-block; font-size:12px; font-weight:800; color:#8CFFB0; background:rgba(53,224,101,.12); border:1px solid rgba(53,224,101,.4); padding:3px 10px; border-radius:999px; margin-bottom:10px; }
+  a.link { color:var(--blue); }
+  footer { margin-top:28px; padding-top:16px; border-top:1px solid var(--border); color:var(--muted); font-size:12.5px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./index.html"><img src="./icon-192.png" alt="InfinitySpin" />Infinity<span>Spin</span></a>
+    <nav aria-label="Legal navigation">
+      <a href="./index.html">返回工具 / App</a>
+      <a href="./privacy.html" class="active">私隱 / Privacy</a>
+      <a href="./terms.html">條款 / Terms</a>
+      <a href="./support.html">支援 / Support</a>
+    </nav>
+  </header>
+
+  <div class="lang-switch">
+    <a href="#zh">繁體中文</a>
+    <a href="#en">English</a>
+  </div>
+
+  <section class="card" id="zh">
+    <span class="badge">✓ 預設完全本機處理（On-Device Only）</span>
+    <h1>私隱政策（Privacy Policy）</h1>
+    <p class="meta">品牌：InfinitySpin · 最後更新：2026-12-28 · 聯絡：<a class="link" href="mailto:infinityspinl@gmail.com">infinityspinl@gmail.com</a></p>
+
+    <h2>1. 我哋點樣處理鏡頭與影片</h2>
+    <ul>
+      <li>所有即時鏡頭偵測、落點計算、加速帶識別、軌跡重播同手動矯正，均<strong>只喺你部裝置本機瀏覽器／App 內完成</strong>。</li>
+      <li>InfinitySpin <strong>唔會</strong>喺未經你同意下自動上傳任何鏡頭畫面、錄影或相片到伺服器。</li>
+    </ul>
+
+    <h2>2. 本機儲存數據</h2>
+    <p>為咗記住你嘅偏好與提升體驗，本服務只會喺你裝置嘅本機儲存（<code>localStorage</code> / <code>IndexedDB</code>）保存以下資料：</p>
+    <ul>
+      <li>鏡頭校準參數（方格與軌道圈位置、角度）、錄影畫質／模式偏好。</li>
+      <li>影片庫內你自行保存嘅錄影與分析報告（隨時可喺影片庫刪除）。</li>
+      <li>你手動矯正落點嘅偏差學習紀錄（可隨時撳「重設學習」清除）。</li>
+    </ul>
+
+    <h2>3. 你主動分享／提交嘅分析包</h2>
+    <p>只有當你<strong>主動撳「📤 傳片俾 AI 分析」或自行寄電郵</strong>俾我哋時，你所揀選嘅影片、診斷 JSON（包括 FPS、方格座標、AI 原判 vs 你嘅矯正點）先會離開你部裝置，用於分析故障及改善偵測模型。如提交影片涉及第三方人物，請先取得對方同意，並盡量只拍攝競技盤範圍。</p>
+
+    <h2>4. 第三方追蹤與廣告</h2>
+    <ul>
+      <li>本工具目前<strong>唔包含</strong>任何廣告 SDK、跨站追蹤器或數據轉售行為。</li>
+      <li>網頁版使用 Google Fonts 載入字型，該請求只包含標準 HTTP 資訊，唔會涉及任何影片或個人帳號資料。</li>
+    </ul>
+
+    <h2>5. 兒童私隱</h2>
+    <p>本服務唔針對 13 歲以下兒童收集任何個人識別資料。如你係家長並認為兒童曾向我哋傳送個人資料，請電郵至 <a class="link" href="mailto:infinityspinl@gmail.com">infinityspinl@gmail.com</a>，我哋會盡快刪除。</p>
+
+    <h2>6. 資料刪除與聯絡</h2>
+    <p>你可以隨時喺手機瀏覽器清除網站數據（或喺 App 影片庫逐段刪除）來移除所有本機資料。如對任何曾主動電郵提交嘅資料要求刪除，或有任何私隱疑問，請聯絡：<a class="link" href="mailto:infinityspinl@gmail.com">infinityspinl@gmail.com</a>。</p>
+  </section>
+
+  <section class="card" id="en">
+    <span class="badge">✓ On-Device Processing by Default</span>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Brand: InfinitySpin · Last updated: December 28, 2026 · Contact: <a class="link" href="mailto:infinityspinl@gmail.com">infinityspinl@gmail.com</a></p>
+
+    <h2>1. Camera &amp; Video Processing</h2>
+    <ul>
+      <li>All live camera detection, landing-point estimation, acceleration rail counting, replay rendering, and manual corrections happen <strong>exclusively on your device</strong>.</li>
+      <li>InfinitySpin <strong>never</strong> automatically uploads camera frames, recordings, or photos to any server without your explicit action.</li>
+    </ul>
+
+    <h2>2. Local On-Device Storage</h2>
+    <p>To keep your preferences and history working offline, the app stores the following locally in your device storage (<code>localStorage</code> / <code>IndexedDB</code>):</p>
+    <ul>
+      <li>Stadium calibration geometry (frame corners, rail ring, angle) and recording quality/mode preferences.</li>
+      <li>Clips and analysis reports saved to your in-app Video Library (deletable anytime).</li>
+      <li>Your manual landing-point correction bias history (resettable anytime via “Reset Learning”).</li>
+    </ul>
+
+    <h2>3. Voluntary Data &amp; Clip Sharing</h2>
+    <p>Recorded clips and diagnostic audit packs (FPS, geometry, AI-vs-corrected coordinates, track samples) only leave your device when you <strong>explicitly tap “Share to AI / Export Audit Pack”</strong> or email them to us to help troubleshoot issues and improve detection accuracy. Please avoid filming identifiable faces and obtain consent if others appear in clips you choose to share.</p>
+
+    <h2>4. Third-Party Tracking &amp; Advertising</h2>
+    <ul>
+      <li>InfinitySpin contains <strong>no</strong> advertising SDKs, behavioral trackers, or data brokering.</li>
+      <li>The web version loads typography from Google Fonts, which receives standard HTTP request headers only and never receives camera data or recordings.</li>
+    </ul>
+
+    <h2>5. Children’s Privacy</h2>
+    <p>InfinitySpin does not knowingly collect personal information from children under 13. If a parent or guardian believes a child has voluntarily submitted personal data via email, please contact <a class="link" href="mailto:infinityspinl@gmail.com">infinityspinl@gmail.com</a> and we will promptly delete it.</p>
+
+    <h2>6. Data Deletion &amp; Contact</h2>
+    <p>You may erase all local data at any time by clearing browser site data or deleting entries in the Video Library. For deletion requests regarding voluntarily submitted emails or clips, or any privacy inquiry, contact <a class="link" href="mailto:infinityspinl@gmail.com">infinityspinl@gmail.com</a>.</p>
+  </section>
+
+  <footer>
+    <span>© 2026 InfinitySpin. All rights reserved.</span>
+    <span><a class="link" href="./terms.html">條款 / Terms</a> · <a class="link" href="./support.html">支援 / Support</a></span>
+  </footer>
+</div>
+</body>
+</html>

@@ -4,11 +4,14 @@
  * - Same-origin static assets (icons, manifest): Stale-while-revalidate / cache fallback.
  * - Never intercepts non-GET, blob:, or cross-origin requests.
  */
-const CACHE_NAME = 'beyblade-pwa-v1';
+const CACHE_NAME = 'infinityspin-pwa-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
+  './privacy.html',
+  './terms.html',
+  './support.html',
   './apple-touch-icon.png',
   './icon-192.png',
   './icon-512.png',
