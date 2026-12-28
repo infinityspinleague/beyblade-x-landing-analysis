@@ -1,13 +1,17 @@
-/* InfinitySpin — PWA Service Worker (v14 modular + manual rotate/immersive) */
-const CACHE_NAME = 'infinityspin-pwa-v14';
+/* InfinitySpin — PWA Service Worker (v15)
+ * Network-first for HTML, CSS, and JS so iPhone updates ALWAYS land
+ * immediately on refresh (never mixing new HTML with stale cached JS/CSS!).
+ * Falls back to cache when offline.
+ */
+const CACHE_NAME = 'infinityspin-pwa-v15';
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './assets/app.css?v=14',
-  './assets/cv-engine.js?v=14',
-  './assets/gauge.js?v=14',
-  './assets/cloud.js?v=14',
-  './assets/ui.js?v=14',
+  './assets/app.v15.css',
+  './assets/cv-engine.v15.js',
+  './assets/gauge.v15.js',
+  './assets/cloud.v15.js',
+  './assets/ui.v15.js',
   './manifest.json',
   './privacy.html',
   './terms.html',
@@ -44,24 +48,28 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const isNav = req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
-  if (isNav) {
+  const isCode = req.mode === 'navigate' ||
+    /\.(html|css|js)$/i.test(url.pathname) ||
+    url.pathname.endsWith('/');
+
+  if (isCode) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+            const key = req.mode === 'navigate' ? './index.html' : req;
+            caches.open(CACHE_NAME).then((cache) => cache.put(key, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
+    caches.match(req).then((cached) => {
       const fetchPromise = fetch(req)
         .then((res) => {
           if (res && res.ok) {

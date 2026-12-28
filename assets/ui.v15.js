@@ -168,16 +168,15 @@
     if (!b) return;
     var lock = getOrientLock();
     var isLand = lock === 'land90' || lock === 'land270' || (lock === 'auto' && window.innerWidth > window.innerHeight);
-    b.classList.toggle('active', lock !== 'auto');
-    if (lock === 'land90') b.textContent = '⟳ 橫90°';
-    else if (lock === 'land270') b.textContent = '⟳ 橫270°';
-    else if (lock === 'portrait') b.textContent = '⟳ 直鎖';
-    else b.textContent = isLand ? '⟳ 橫' : '⟳ 直';
+    b.classList.toggle('active', lock === 'land90' || lock === 'land270');
+    b.textContent = isLand ? '⟳ 轉直' : '⟳ 轉橫';
+    b.setAttribute('aria-label', isLand ? '轉為直向' : '轉為橫向');
   }
   function cycleOrientLock() {
     haptic(12);
     var cur = getOrientLock();
-    var next = cur === 'land90' ? 'land270' : (cur === 'land270' ? 'portrait' : 'land90');
+    var currentlyLand = cur === 'land90' || cur === 'land270' || (cur === 'auto' && window.innerWidth > window.innerHeight);
+    var next = currentlyLand ? 'portrait' : 'land90';
     if (window.__v13Api && window.__v13Api.applyOrientLock) {
       window.__v13Api.applyOrientLock(next);
     } else {
@@ -185,8 +184,7 @@
     }
     syncRotateBtn();
     syncCameraChrome();
-    var msg = next === 'land90' ? '已鎖定橫向 90°' : (next === 'land270' ? '已鎖定橫向 270°' : '已鎖定直向');
-    showToast(msg, 1800);
+    showToast(next === 'land90' ? '已轉橫向' : '已轉直向', 1500);
   }
 
   /* ---- Wire Bridges from cv-engine.js / cloud.js ---- */
@@ -304,6 +302,53 @@
       setAlignDrawer(false);
       setTimeout(syncCameraChrome, 100);
     });
+
+    // Independent rail rotation: 4 cardinal buttons (0/90/180/270) + ±45° fine slider
+    var railBaseDeg = 0;
+    function arrowForDeg(d) {
+      var n = ((Math.round(d / 90) * 90) % 360 + 360) % 360;
+      return n === 90 ? '→' : n === 180 ? '↓' : n === 270 ? '←' : '↑';
+    }
+    function syncRailRotUi(base, fine) {
+      var total = ((base + fine) % 360 + 360) % 360;
+      var valEl = $('v15RailRotVal');
+      var fOut = $('v15RailFineOut');
+      var fRng = $('v15RailFineRange');
+      if (valEl) valEl.textContent = Math.round(total) + '° ' + arrowForDeg(total);
+      if (fOut) fOut.textContent = (fine > 0 ? '+' : '') + fine + '°';
+      if (fRng && !fRng.matches(':active')) fRng.value = String(fine);
+      document.querySelectorAll('[data-rail-rot]').forEach(function (btn) {
+        btn.classList.toggle('active', Number(btn.getAttribute('data-rail-rot')) === base);
+      });
+    }
+    function applyRailRot(base, fine) {
+      railBaseDeg = ((base % 360) + 360) % 360;
+      var total = ((railBaseDeg + fine) % 360 + 360) % 360;
+      if (window.__v13Api && window.__v13Api.setRailRot) {
+        window.__v13Api.setRailRot(total);
+      }
+      syncRailRotUi(railBaseDeg, fine);
+    }
+    document.querySelectorAll('[data-rail-rot]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        haptic(10);
+        var deg = Number(btn.getAttribute('data-rail-rot')) || 0;
+        applyRailRot(deg, 0);
+      });
+    });
+    var fineInp = $('v15RailFineRange');
+    if (fineInp) fineInp.addEventListener('input', function () {
+      applyRailRot(railBaseDeg, Number(fineInp.value) || 0);
+    });
+    if (window.__v13Api && window.__v13Api.getRailRot) {
+      var curRot = window.__v13Api.getRailRot();
+      var base0 = ((Math.round(curRot / 90) * 90) % 360 + 360) % 360;
+      var fine0 = curRot - base0;
+      if (fine0 > 180) fine0 -= 360;
+      if (fine0 < -180) fine0 += 360;
+      railBaseDeg = base0;
+      syncRailRotUi(base0, Math.max(-45, Math.min(45, fine0)));
+    }
 
     // First-visit 1-line tip
     var tip = $('firstVisitTip');

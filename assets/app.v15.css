@@ -2183,6 +2183,56 @@ body.forced-landscape .app-toast {
   display: none !important;
 }
 
+/* v15: Independent rail rotation controls (↑ 0° · → 90° · ↓ 180° · ← 270° + ±45° fine tune) */
+.rail-rot-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(53, 224, 101, 0.06);
+  border: 1px solid rgba(53, 224, 101, 0.25);
+}
+.rail-rot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.rail-rot-head b { color: var(--green); font-weight: 900; }
+.rail-rot-btns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.rot-qbtn {
+  min-height: 34px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.rot-qbtn.active {
+  background: rgba(53, 224, 101, 0.2);
+  border-color: var(--green);
+  color: #D7FFE3;
+}
+.rail-rot-fine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.rail-rot-fine input[type="range"] { flex: 1; accent-color: var(--green); }
+.rail-rot-fine span:last-child { min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+
 /* Extra-clean narrow portrait topbar (<= 410px, prevents ANY overlap) */
 @media (max-width: 410px) and (orientation: portrait) {
   .cam-topbar { gap: 5px; left: 8px; right: 8px; }

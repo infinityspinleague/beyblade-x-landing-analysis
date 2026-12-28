@@ -115,11 +115,14 @@
   function clampRailStage(r){
     r = r || {};
     function num(v, d){ return isFinite(v) ? Number(v) : d; }
+    var rot = num(r.rot, 0) % 360;
+    if (rot < 0) rot += 360;
     return {
       cx: clamp(num(r.cx, 0.5), -0.2, 1.2),
       cy: clamp(num(r.cy, 0.42), -0.2, 1.2),
       rx: clamp(num(r.rx, 0.26), 0.05, 0.55),
-      ry: clamp(num(r.ry, 0.25), 0.05, 0.55)
+      ry: clamp(num(r.ry, 0.25), 0.05, 0.55),
+      rot: rot
     };
   }
   function validRailStage(r){
@@ -6774,16 +6777,14 @@
     /* Rail ring: restored from its own remembered stage geometry
        (or migrated once from the old outer-coords ring). The outer
        shrink above does not move or resize it. */
-    if (state.railStageOrient !== state.orientPref){
+    if (state.railStageOrient !== effectiveOrientKey() || isRailAspectDistorted(state.railStage)){
       var savedRailStage = learnedRailStageForOrient() ||
         migrateOldRail() || railStageFromCorners();
-      /* Same for a shrunk auto rail ring: re-place it full-size
-         inside the square so the acceleration belt is visible.
-         A hand-placed ring is never resized. */
-      if (!manualLock().rail &&
-          (savedRailStage.rx < 0.30 || savedRailStage.ry < 0.30))
+      if (isRailAspectDistorted(savedRailStage) || (!manualLock().rail &&
+          (savedRailStage.rx < 0.25 || savedRailStage.ry < 0.20)))
         savedRailStage = railStageFromCorners();
       setRailStage(savedRailStage);
+      state.railStageOrient = effectiveOrientKey();
     }
     syncCatEarFromRail();
     syncRailSliders();
@@ -7397,7 +7398,7 @@
           return c.x.toFixed(4) + ',' + c.y.toFixed(4);
         }).join(';'),
         [state.railStage.cx, state.railStage.cy,
-         state.railStage.rx, state.railStage.ry]
+         state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
           .map(function(v){ return v.toFixed(4); }).join(',')
       ].join('|');
       if (gKey !== recordGeomKey ||
@@ -9027,17 +9028,38 @@
      point back for display — mapping, never position binding. */
   function toPx(n){
     var s = stageSize(), r = state.railStage;
-    return { x:(r.cx + n.nx * r.rx) * s.w,
-             y:(r.cy + n.ny * r.ry) * s.h };
+    var sw = s.w, sh = s.h;
+    var lx = n.nx * r.rx * sw;
+    var ly = n.ny * r.ry * sh;
+    var deg = r.rot || 0;
+    if (deg){
+      var rad = deg * Math.PI / 180;
+      var c = Math.cos(rad), sn = Math.sin(rad);
+      var wx = lx * c - ly * sn;
+      var wy = lx * sn + ly * c;
+      return { x: r.cx * sw + wx, y: r.cy * sh + wy };
+    }
+    return { x: r.cx * sw + lx, y: r.cy * sh + ly };
   }
   function outerToPx(o){ return rawToPx(o); }
   function toOuterNorm(px, py){ return rawToNorm(px, py); }
   function toNorm(px, py){
     var s = stageSize(), r = state.railStage;
+    var sw = Math.max(s.w, 1), sh = Math.max(s.h, 1);
     var o = rawToNorm(px, py);
-    return { nx:(px / Math.max(s.w, 1) - r.cx) / r.rx,
-             ny:(py / Math.max(s.h, 1) - r.cy) / r.ry,
-             ox:o.nx, oy:o.ny };
+    var wx = px - r.cx * sw;
+    var wy = py - r.cy * sh;
+    var deg = r.rot || 0;
+    var lx = wx, ly = wy;
+    if (deg){
+      var rad = deg * Math.PI / 180;
+      var c = Math.cos(rad), sn = Math.sin(rad);
+      lx = wx * c + wy * sn;
+      ly = -wx * sn + wy * c;
+    }
+    return { nx: lx / Math.max(1, r.rx * sw),
+             ny: ly / Math.max(1, r.ry * sh),
+             ox: o.nx, oy: o.ny };
   }
   function outerToScoreLive(o){
     var px = rawToPx(o);
@@ -10693,7 +10715,7 @@
       ctx.beginPath();
       ctx.ellipse(r.cx * s.w, r.cy * s.h,
         Math.max(4, rad * r.rx * s.w),
-        Math.max(4, rad * r.ry * s.h), 0, 0, Math.PI * 2);
+        Math.max(4, rad * r.ry * s.h), (r.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
     }
     ringPath(BELT_DRAW_OUT);
     ctx.strokeStyle = 'rgba(0,0,0,.55)';
@@ -10775,7 +10797,7 @@
         return c ? c.x.toFixed(4) + ',' + c.y.toFixed(4) : '?';
       }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
     ].join('|');
     var nowG = performance.now();
@@ -10938,7 +10960,7 @@
       state.corners.map(function(c){
         return c.x.toFixed(4) + ',' + c.y.toFixed(4); }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
     ].join('|');
     if (key !== stadiumCacheKey ||
@@ -16520,7 +16542,7 @@
         return c.x.toFixed(4) + ',' + c.y.toFixed(4);
       }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
       ].join('|');
     if (pixelMapCache && pixelMapKey === key) return pixelMapCache;
@@ -19727,7 +19749,7 @@
         return c.x.toFixed(4) + ',' + c.y.toFixed(4);
       }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
     ].join('|');
   }
@@ -19737,7 +19759,7 @@
       corners: state.corners.map(function(c){
         return { x:c.x, y:c.y }; }),
       railStage: { cx:state.railStage.cx, cy:state.railStage.cy,
-        rx:state.railStage.rx, ry:state.railStage.ry },
+        rx:state.railStage.rx, ry:state.railStage.ry, rot:state.railStage.rot || 0 },
       stageW:s.w, stageH:s.h,
       videoRotated:!!state.videoRotated,
       landscapeFlip:!!state.landscapeFlip, _H:null
@@ -27200,6 +27222,19 @@
     stopCamera: function(){
       if (typeof stopDetection === 'function' && state.detecting) stopDetection(false);
       if (typeof stopCamera === 'function') stopCamera();
+    },
+    getRailRot: function(){
+      return (state.railStage && isFinite(state.railStage.rot)) ? Math.round(state.railStage.rot) : 0;
+    },
+    setRailRot: function(deg){
+      var d = Number(deg) || 0;
+      d = ((d % 360) + 360) % 360;
+      var cur = state.railStage || { cx:0.5, cy:0.46, rx:0.35, ry:0.30 };
+      setRailStage({ cx:cur.cx, cy:cur.cy, rx:cur.rx, ry:cur.ry, rot:d });
+      learned.railStages[effectiveOrientKey()] = clampRailStage(state.railStage);
+      try { saveLearned(); } catch(e){}
+      draw();
+      return d;
     },
     applyOrientLock: function(mode){
       try { window.localStorage.setItem('isV14OrientLock', mode || 'auto'); } catch(e){}
