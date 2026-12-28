@@ -3093,17 +3093,21 @@
     justify-content:center !important; white-space:nowrap !important;
     gap:4px !important; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
   }
+  /* No position:sticky inside rotate(90deg) — iOS Safari WebKit pins sticky right:0 over left:0!
+     Place toggleCardBtn first in normal flex flow so it is ALWAYS visible & never overlaps. */
   .view-tools #toggleCardBtn{
-    margin-left:auto !important;
-    position:sticky !important; right:-2px !important; z-index:2 !important;
+    order:-2 !important;
+    margin-left:0 !important;
+    position:relative !important; right:auto !important; z-index:1 !important;
     background:#0B0F17 !important;
-    border-color:rgba(255,138,42,.85) !important;
+    border-color:rgba(255,138,42,.9) !important;
     color:#FFC28A !important;
-    box-shadow:-12px 0 12px 4px #05070A !important;
+    box-shadow:none !important;
   }
-  /* Keep quickMainBtn same 34px height as sibling pills so top bar never overlaps #statusPill */
+  /* Keep quickMainBtn right beside toggleCardBtn, uniform 34px height so top bar never overlaps #statusPill */
   .view-tools #quickMainBtn,
   .stage-card.forced-landscape .view-tools #quickMainBtn{
+    order:-1 !important;
     height:34px !important; min-height:34px !important;
     padding:0 14px !important; font-size:12.5px !important; line-height:1 !important;
     box-shadow:0 4px 14px rgba(255,122,26,.38) !important;
@@ -3758,7 +3762,7 @@
           <summary>⚡ 全機加速 <span id="hwSummary">探測緊部機有咩可用…</span></summary>
           <div class="hw-body">
             <div class="hw-list" id="hwList"></div>
-            <p><b>點用晒：</b>開鏡頭會由高到低試 720p120 → 1080p60 → 720p60，邊個真係俾到先用邊個（唔信規格表，驗證實際 fps）；鏡頭俾嘅連續對焦／曝光／白平衡、原生縮放全部開；每一幀用相機幀回調（rVFC）連同幀時間戳同掉幀數一齊讀，速度計得準啲；陀螺儀即時偵測手機郁動，郁緊唔起軌、定返即刻繼續，唔使等畫面分析慢慢發現；偵測期間 WakeLock 唔俾螢幕瞓、切走再返嚟自動再鎖；強機（多核＋大 RAM）偵測解像度開到最高，弱機自動降保 fps；錄影用硬件編碼、畫面縮放同合成行 GPU。閃光燈（torch）就算有都唔開——直射透明蓋只會加反光，遮住加速帶。</p>
+            <p><b>點用晒：</b>開鏡頭會由最高畫質開始試 4K60 → 1080p60 → 4K30 → 1080p30 → 720p60，邊個真係俾到先用邊個（唔信規格表，驗證實際 fps）；鏡頭俾嘅連續對焦／曝光／白平衡、原生縮放全部開；每一幀用相機幀回調（rVFC）連同幀時間戳同掉幀數一齊讀，速度計得準啲；陀螺儀即時偵測手機郁動，郁緊唔起軌、定返即刻繼續，唔使等畫面分析慢慢發現；偵測期間 WakeLock 唔俾螢幕瞓、切走再返嚟自動再鎖；強機（多核＋大 RAM）偵測解像度開到最高，弱機自動降保 fps；錄影用硬件編碼、畫面縮放同合成行 GPU。閃光燈（torch）就算有都唔開——直射透明蓋只會加反光，遮住加速帶。</p>
             <p><b>瀏覽器用唔到嘅嘢（老實講）：</b>快門速度／ISO（影高速陀螺最想要嘅短曝光，瀏覽器唔俾調，動態模糊走唔甩）、240fps 慢鏡（多數瀏覽器封頂 60，少數 Android 俾到 120）、LiDAR／深度、Neural Engine／NPU 直接運算、OIS 防震開關。逐幀偵測係順序邏輯（上一幀結果餵下一幀），硬拆去多個 Worker 只會加傳輸延遲；Worker 用喺背景匯出診斷包，唔搶偵測主線程。</p>
             <table class="hw-vs" aria-label="瀏覽器同原生程式比較">
               <tr><th></th><th>而家（瀏覽器）</th><th>原生 App（iOS／Android）</th></tr>
@@ -11380,9 +11384,9 @@
     return can60 ? 60 : 30;
   }
   function computeTargetBitrate(){
-    return recPrefs.quality === '1080p' ? 8000000 : 6000000;
+    return recPrefs.quality === '1080p' ? 16000000 : 8000000;
   }
-  var RECORD_FPS = 30, RECORD_BITRATE = 8000000;
+  var RECORD_FPS = 30, RECORD_BITRATE = 16000000;
   var recordFrameCount = 0, recordMime = '', recordUsingRaw = false;
   var recordBytesWritten = 0;
   var recordDrawTimes = [];
@@ -11899,7 +11903,8 @@
       recH = video.videoHeight || 0;
     } else {
       var s = stageSize();
-      var longEdge = recPrefs.quality === '1080p' ? 1920 : 1280;
+      var srcMax = Math.max(video.videoWidth || 0, video.videoHeight || 0);
+      var longEdge = recPrefs.quality === '1080p' ? (srcMax >= 2560 ? 2560 : 1920) : 1280;
       var scale = longEdge / Math.max(s.w, s.h, 1);
       recordCanvas.width = Math.max(2, Math.round(s.w * scale / 2) * 2);
       recordCanvas.height = Math.max(2, Math.round(s.h * scale / 2) * 2);
@@ -13944,8 +13949,7 @@
        stays crisp) cuts overlay fill 44%; shed tiers step to
        1.35/1.2/1.05. Camera-off schematic/report keeps DPR 2. */
     var dpr = Math.min(window.devicePixelRatio || 1,
-      state.cameraOn ? (lowPowerTier3 ? 1.05 : lowPowerTier2 ? 1.2
-        : lowPowerOverlay ? 1.35 : 1.5) : 2);
+      state.cameraOn ? (lowPowerTier3 ? 2 : lowPowerTier2 ? 2.5 : 3) : 3);
     overlay.width = Math.round(s.w * dpr);
     overlay.height = Math.round(s.h * dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -14042,21 +14046,21 @@
     rectOuter(-1, -1, 1, 1);
     ctx.fillStyle = cam ? 'rgba(14,34,56,.03)' : '#243B54';
     ctx.fill();
-    ctx.save();
-    if (railMode && !trackingDraw) ctx.globalAlpha = 0.55;
-    /* Dark halo under a thick bright stroke: the square must read
-       instantly over any camera picture, never a faint hairline. */
-    rectOuter(-1, -1, 1, 1);
-    ctx.strokeStyle = 'rgba(0,0,0,.55)';
-    ctx.lineWidth = quietDraw ? 8 : 9;
-    ctx.setLineDash(aligned ? [] : [12,8]);
-    ctx.stroke();
-    rectOuter(-1, -1, 1, 1);
-    ctx.strokeStyle = frameColor;
-    ctx.lineWidth = quietDraw ? 4.5 : 5;
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
+    if (!geometryCtx){
+      ctx.save();
+      if (railMode && !trackingDraw) ctx.globalAlpha = 0.55;
+      rectOuter(-1, -1, 1, 1);
+      ctx.strokeStyle = 'rgba(0,0,0,.52)';
+      ctx.lineWidth = 4.6;
+      ctx.setLineDash(aligned ? [] : [11,7]);
+      ctx.stroke();
+      rectOuter(-1, -1, 1, 1);
+      ctx.strokeStyle = frameColor;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
     if (!cam){
       rectOuter(-0.965, -0.93, 0.965, 0.93);
       ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2; ctx.stroke();
@@ -14076,28 +14080,34 @@
     ctx.fill();
     /* Orbit band between the two rings, barely tinted so a bey
        riding the rail stays fully visible through it. */
-    bandN(BELT_DRAW_OUT, BELT_DRAW_IN, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(53,224,101,' + (cam ? 0.16 : 0.22) + ')';
-    ctx.fill();
-    ellipseN(BELT_DRAW_OUT);
-    ctx.strokeStyle = 'rgba(0,0,0,.50)';
-    ctx.lineWidth = quietDraw ? 7 : 8; ctx.stroke();
-    ellipseN(BELT_DRAW_OUT);
-    ctx.strokeStyle = railMode && !trackingDraw
-      ? 'rgba(255,255,255,.98)'
-      : 'rgba(53,224,101,' + (cam ? 0.95 : 1) + ')';
-    ctx.lineWidth = quietDraw ? 5 : 5; ctx.stroke();
-    ellipseN(BELT_DRAW_IN);
-    ctx.strokeStyle = 'rgba(185,255,210,' + (cam ? 0.85 : 0.95) + ')';
-    ctx.lineWidth = 3; ctx.stroke();
-    /* Cat-ear arc: gold segment of the outer ring at the top. */
+    if (!geometryCtx){
+      bandN(BELT_DRAW_OUT, BELT_DRAW_IN, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(43,255,110,' + (cam ? 0.13 : 0.18) + ')';
+      ctx.fill();
+      ellipseN(BELT_DRAW_OUT);
+      ctx.strokeStyle = 'rgba(0,0,0,.48)';
+      ctx.lineWidth = 4.4; ctx.stroke();
+      ellipseN(BELT_DRAW_OUT);
+      ctx.strokeStyle = railMode && !trackingDraw
+        ? 'rgba(255,255,255,.98)'
+        : 'rgba(43,255,110,' + (cam ? 0.95 : 1) + ')';
+      ctx.lineWidth = 2.4; ctx.stroke();
+      ellipseN(BELT_DRAW_IN);
+      ctx.strokeStyle = 'rgba(220,255,232,' + (cam ? 0.92 : 0.96) + ')';
+      ctx.lineWidth = 1.4; ctx.stroke();
+    } else if (railMode && !trackingDraw){
+      ellipseN(BELT_DRAW_OUT);
+      ctx.strokeStyle = 'rgba(255,255,255,.92)';
+      ctx.lineWidth = 2.4; ctx.stroke();
+    }
+    /* Cat-ear arc: crisp gold highlight along the top outer ring. */
     ellipseN(BELT_DRAW_OUT, Math.PI*1.08, Math.PI*1.92);
-    ctx.strokeStyle = 'rgba(255,201,40,' + (cam ? 0.75 : 0.95) + ')';
-    ctx.lineWidth = 3; ctx.stroke();
-    /* 三樓 / upper track: thin purple dashed arc above the ring. */
+    ctx.strokeStyle = 'rgba(255,205,56,' + (cam ? 0.85 : 0.95) + ')';
+    ctx.lineWidth = 1.8; ctx.stroke();
+    /* 三樓 / upper track: crisp thin purple dashed arc above the ring. */
     ellipseN(0.855, Math.PI*1.22, Math.PI*1.78);
-    ctx.strokeStyle = 'rgba(196,167,255,' + (cam ? 0.60 : 0.95) + ')';
-    ctx.lineWidth = 2.5; ctx.setLineDash([7,5]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(196,167,255,' + (cam ? 0.75 : 0.95) + ')';
+    ctx.lineWidth = 1.6; ctx.setLineDash([6,5]); ctx.stroke();
     ctx.setLineDash([]);
     /* Centre ring + cross + dot, outline-led on camera. */
     ellipseN(R_CENTER);
@@ -14128,18 +14138,20 @@
     var cornerPx = state.corners.map(function(c){
       return { x:c.x*s.w, y:c.y*s.h };
     });
-    ctx.strokeStyle = frameColor; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    cornerPx.forEach(function(c, i){
-      var prev = cornerPx[(i+3)%4], next = cornerPx[(i+1)%4];
-      [prev, next].forEach(function(nb){
-        var dx = nb.x-c.x, dy = nb.y-c.y, len = Math.hypot(dx,dy) || 1;
-        var cl = Math.min(42, len*0.22);
-        ctx.beginPath();
-        ctx.moveTo(c.x + dx/len*cl, c.y + dy/len*cl);
-        ctx.lineTo(c.x, c.y);
-        ctx.stroke();
+    if (!geometryCtx){
+      ctx.strokeStyle = frameColor; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      cornerPx.forEach(function(c, i){
+        var prev = cornerPx[(i+3)%4], next = cornerPx[(i+1)%4];
+        [prev, next].forEach(function(nb){
+          var dx = nb.x-c.x, dy = nb.y-c.y, len = Math.hypot(dx,dy) || 1;
+          var cl = Math.min(30, len*0.18);
+          ctx.beginPath();
+          ctx.moveTo(c.x + dx/len*cl, c.y + dy/len*cl);
+          ctx.lineTo(c.x, c.y);
+          ctx.stroke();
+        });
       });
-    });
+    }
     ctx.lineCap = 'butt';
     if (state.mode === 'calibrate' && !quietDraw && !railMode){
       cornerPx.forEach(function(c){
@@ -14257,22 +14269,22 @@
       }
       ctx.save();
       ctx.lineJoin = 'round';
-      /* dark halo so the outline reads over the bright green rail */
+      /* sleek dark halo so the outline reads razor-sharp over live camera */
       traceOutline();
       ctx.strokeStyle = 'rgba(6,40,20,.55)';
-      ctx.lineWidth = tracking ? 5 : 7;
+      ctx.lineWidth = tracking ? 3.2 : 3.8;
       ctx.stroke();
       traceOutline();
-      ctx.fillStyle = 'rgba(53,224,101,' + (tracking ? 0.04 : 0.16) + ')';
+      ctx.fillStyle = 'rgba(53,224,101,' + (tracking ? 0.04 : 0.12) + ')';
       ctx.fill();
       ctx.strokeStyle = col;
-      ctx.lineWidth = tracking ? 2 : 3.5;
-      ctx.setLineDash(state.catEarConfirmed || state.demoRunning ? [] : [8,5]);
+      ctx.lineWidth = tracking ? 1.5 : 2.0;
+      ctx.setLineDash(state.catEarConfirmed || state.demoRunning ? [] : [6,4]);
       ctx.stroke();
       ctx.setLineDash([]);
-      /* gear teeth along the inner edge, pointing at the centre */
-      ctx.strokeStyle = 'rgba(185,255,210,' + (tracking ? 0.35 : 0.85) + ')';
-      ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      /* crisp gear teeth along the inner edge, pointing at the centre */
+      ctx.strokeStyle = 'rgba(210,255,228,' + (tracking ? 0.45 : 0.92) + ')';
+      ctx.lineWidth = 1.15; ctx.lineCap = 'round';
       for (var tx = -0.36; tx <= 0.361 &&
            !(typeof geometryDragging === 'function' &&
              geometryDragging()); tx += 0.04){
@@ -14286,19 +14298,17 @@
       ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
       if (showRailLabels){
         var txt = state.catEarConfirmed ? '貓耳凹位 ✓' : '貓耳凹位（套入輪廓）';
-        ctx.font = '900 12px "Noto Sans TC", sans-serif';
-        var tw = ctx.measureText(txt).width + 16;
-        /* Label below the outline, inside the battle zone, so it
-           never covers the notch the player is fitting in. */
+        ctx.font = '800 11px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
+        var tw = ctx.measureText(txt).width + 14;
         var lx = clamp(mp.x, tw/2 + 4, s.w - tw/2 - 4);
-        var ly = clamp(pt(0, -0.705).y + 22, 14, s.h - 14);
-        ctx.fillStyle = 'rgba(6,40,20,.88)';
+        var ly = clamp(pt(0, -0.705).y + 20, 14, s.h - 14);
+        ctx.fillStyle = 'rgba(6,36,20,.90)';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(lx - tw/2, ly - 11, tw, 22, 11);
-        else ctx.rect(lx - tw/2, ly - 11, tw, 22);
+        if (ctx.roundRect) ctx.roundRect(lx - tw/2, ly - 10, tw, 20, 10);
+        else ctx.rect(lx - tw/2, ly - 10, tw, 20);
         ctx.fill();
-        ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#B9FFD2';
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#C9FFDA';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(txt, lx, ly + 0.5);
       }
@@ -14900,8 +14910,7 @@
     if (!geometryCtx || document.hidden) return;
     var st = stageSize();
     if (!st.w || !st.h) return;
-    var dpr = Math.min(window.devicePixelRatio || 1,
-      state.cameraOn ? 1.25 : 2); /* static layer: 1.25 keeps lines sharp, less compositing fill */
+    var dpr = Math.min(window.devicePixelRatio || 1, 3); /* full Retina crisp vector lines & teeth */
     var pw = Math.round(st.w * dpr), ph = Math.round(st.h * dpr);
     var resized = geometryCanvas.width !== pw ||
       geometryCanvas.height !== ph;
@@ -14917,6 +14926,7 @@
        as insurance, so square + belt can never silently vanish. */
     var paintKey = [pw, ph,
       state.alignmentConfirmed ? 1 : 0, state.demoRunning ? 1 : 0,
+      stageCard && stageCard.classList.contains('card-hidden') ? 1 : 0,
       (state.corners || []).map(function(c){
         return c ? c.x.toFixed(4) + ',' + c.y.toFixed(4) : '?';
       }).join(';'),
@@ -14968,24 +14978,34 @@
     }
     var alignedG = state.alignmentConfirmed || state.demoRunning;
     squarePathG();
-    g.strokeStyle = 'rgba(0,0,0,.65)';
-    g.lineWidth = 11;
-    g.setLineDash(alignedG ? [] : [16,10]);
+    g.strokeStyle = 'rgba(0,0,0,.52)';
+    g.lineWidth = 4.6;
+    g.setLineDash(alignedG ? [] : [11,7]);
     g.stroke();
     squarePathG();
-    g.strokeStyle = '#FF8A1E';
-    g.lineWidth = 6;
+    g.strokeStyle = alignedG ? '#2BD97F' : '#FF8A1E';
+    g.lineWidth = 2.4;
     g.stroke();
     g.setLineDash([]);
-    /* corner brackets so the square reads even at the screen edge */
-    g.strokeStyle = '#FF8A1E'; g.lineWidth = 8;
-    corners.forEach(function(c, i){
+    /* sleek precision corner brackets */
+    g.strokeStyle = 'rgba(0,0,0,.52)'; g.lineWidth = 6;
+    corners.forEach(function(c){
       var cx = clamp(c.x, 0.01, 0.99) * st.w;
       var cy = clamp(c.y, 0.01, 0.99) * st.h;
       var sx = c.x < 0.5 ? 1 : -1, sy = c.y < 0.5 ? 1 : -1;
       g.beginPath();
-      g.moveTo(cx + sx * 34, cy); g.lineTo(cx, cy);
-      g.lineTo(cx, cy + sy * 34);
+      g.moveTo(cx + sx * 24, cy); g.lineTo(cx, cy);
+      g.lineTo(cx, cy + sy * 24);
+      g.stroke();
+    });
+    g.strokeStyle = alignedG ? '#2BD97F' : '#FF8A1E'; g.lineWidth = 3.4;
+    corners.forEach(function(c){
+      var cx = clamp(c.x, 0.01, 0.99) * st.w;
+      var cy = clamp(c.y, 0.01, 0.99) * st.h;
+      var sx = c.x < 0.5 ? 1 : -1, sy = c.y < 0.5 ? 1 : -1;
+      g.beginPath();
+      g.moveTo(cx + sx * 24, cy); g.lineTo(cx, cy);
+      g.lineTo(cx, cy + sy * 24);
       g.stroke();
     });
     /* --- green acceleration belt: filled band + both rings --- */
@@ -15005,42 +15025,45 @@
     g.ellipse(rcx * st.w, rcy * st.h,
       Math.max(4, BELT_DRAW_IN * rrx * st.w),
       Math.max(4, BELT_DRAW_IN * rry * st.h), 0, 0, Math.PI * 2, true);
-    g.fillStyle = 'rgba(53,224,101,.22)';
+    g.fillStyle = 'rgba(43,255,110,.13)';
     g.fill();
     ringPathG(BELT_DRAW_OUT);
-    g.strokeStyle = 'rgba(0,0,0,.60)';
-    g.lineWidth = 9; g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.52)';
+    g.lineWidth = 4.4; g.stroke();
     ringPathG(BELT_DRAW_OUT);
     g.strokeStyle = '#2BFF6E';
-    g.lineWidth = 5; g.stroke();
+    g.lineWidth = 2.4; g.stroke();
     ringPathG(BELT_DRAW_IN);
-    g.strokeStyle = 'rgba(210,255,225,.95)';
-    g.lineWidth = 3.5; g.stroke();
-    /* --- tags, always clamped on screen --- */
-    g.font = '900 13px "Noto Sans TC", sans-serif';
+    g.strokeStyle = 'rgba(0,0,0,.38)';
+    g.lineWidth = 2.6; g.stroke();
+    ringPathG(BELT_DRAW_IN);
+    g.strokeStyle = 'rgba(220,255,232,.96)';
+    g.lineWidth = 1.4; g.stroke();
+    /* --- crisp tags, always clamped on screen --- */
+    g.font = '800 11.5px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
     g.textBaseline = 'middle';
     function tagG(text, x, y, bg, fg){
-      var w = g.measureText(text).width + 18;
+      var w = g.measureText(text).width + 16;
       var tx = clamp(x, 6, Math.max(6, st.w - w - 6));
-      var ty = clamp(y, 15, Math.max(15, st.h - 15));
+      var ty = clamp(y, 14, Math.max(14, st.h - 14));
       g.fillStyle = bg;
       g.beginPath();
-      if (g.roundRect) g.roundRect(tx, ty - 12, w, 24, 12);
-      else g.rect(tx, ty - 12, w, 24);
+      if (g.roundRect) g.roundRect(tx, ty - 10.5, w, 21, 10.5);
+      else g.rect(tx, ty - 10.5, w, 21);
       g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.5;
+      g.strokeStyle = 'rgba(255,255,255,.72)'; g.lineWidth = 1;
       g.stroke();
       g.fillStyle = fg; g.textAlign = 'left';
-      g.fillText(text, tx + 9, ty + 0.5);
+      g.fillText(text, tx + 8, ty + 0.5);
       return w;
     }
     var _dockOpenG = stageCard && !stageCard.classList.contains('card-hidden');
-    var _isLandG = (_dockOpenG && (stageCard.classList.contains('forced-landscape') || st.w > st.h));
-    var _tagGX = _isLandG ? Math.max(210, clamp(corners[0].x, 0, 1) * st.w + 10) : clamp(corners[0].x, 0, 1) * st.w + 10;
+    var _isLandG = (stageCard && stageCard.classList.contains('forced-landscape')) || st.w > st.h;
+    var _tagGX = clamp(corners[0].x, 0, 1) * st.w + 10;
     var _tagGY = Math.max(88, clamp(corners[0].y, 0, 1) * st.h + 18);
-    if (_dockOpenG && _isLandG){
-      /* Place bottom-right inside orange frame so top-left stays clean for #statusPill & cat-ear label */
-      _tagGX = Math.max(210, clamp(corners[2].x, 0, 1) * st.w - 156);
+    if (_isLandG){
+      /* Always place bottom-right inside orange frame in landscape so top-left stays clean for pills & cat-ear label */
+      _tagGX = Math.max(_dockOpenG ? 210 : 10, clamp(corners[2].x, 0, 1) * st.w - 148);
       _tagGY = Math.min(st.h - 26, Math.max(88, clamp(corners[2].y, 0, 1) * st.h - 22));
     }
     tagG('橙色方格＝偵測範圍', _tagGX, _tagGY, 'rgba(122,55,0,.96)', '#FFE9B8');
@@ -20231,15 +20254,19 @@
        Phones/browsers that cannot do 120 reject tier 0 or deliver
        below its floor and are stepped down automatically. */
     function gumTier(tier){
-      /* HD first (user: 段片要高清): 1080p60 where the phone
-         truly delivers it, then 720p120, then proven 720p60. */
-      if (tier === 0) return gum(1920, 1080, 60, 45);
-      if (tier === 1) return gum(1280, 720, 120, 90);
-      if (tier === 2) return gum(1280, 720, 60, 45);
+      /* Max sharpness first (user: 調返最高畫質):
+         4K60 -> 1080p60 -> 4K30 -> 1080p (no floor) -> 720p60 -> 720p. */
+      if (tier === 0) return gum(3840, 2160, 60, 45);
+      if (tier === 1) return gum(1920, 1080, 60, 45);
+      if (tier === 2) return gum(3840, 2160, 30, 24);
       if (tier === 3) return gum(1920, 1080, 60, 0);
+      if (tier === 4) return gum(1280, 720, 60, 45);
       return gum(1280, 720, 60, 0);
     }
-    function tierFloor(tier){ return tier === 1 ? 90 : tier <= 2 ? 45 : 0; }
+    function tierFloor(tier){
+      return (tier === 0 || tier === 1 || tier === 4) ? 45
+        : (tier === 2 ? 24 : 0);
+    }
     function streamFps(stream){
       try {
         var vt = stream.getVideoTracks()[0];
@@ -20264,7 +20291,7 @@
           (fps ? Math.round(fps) + 'fps' : 'fps unknown'));
         return stream;
       }).catch(function(err){
-        if (tier < 4 && err &&
+        if (tier < 5 && err &&
             (err.name === 'OverconstrainedError' ||
              err.name === 'NotFoundError'))
           return gumWithFallback(tier + 1);
@@ -20282,7 +20309,9 @@
       stopCamBtn.hidden = false;
       camBtn.disabled = false;
       camBtn.textContent = '鏡頭已開啟';
-      setStatus('鏡頭運作中' + (state.camFps ?
+      var _camRes = (video.videoWidth && video.videoHeight)
+        ? (video.videoWidth + '×' + video.videoHeight) : '';
+      setStatus((_camRes ? _camRes : '鏡頭運作中') + (state.camFps ?
         ' · ' + Math.round(state.camFps) + 'fps' : ''), 'on');
       /* Clear any demo/finished tracks so nothing on the live view can
          be mistaken for a detected bey, and start a fresh empty-stadium
