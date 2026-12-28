@@ -1,15 +1,15 @@
-/* InfinitySpin — PWA Service Worker (v16)
+/* InfinitySpin — PWA Service Worker (v17)
  * Network-first for HTML, CSS, and JS so iPhone updates ALWAYS land immediately.
  */
-const CACHE_NAME = 'infinityspin-pwa-v16';
+const CACHE_NAME = 'infinityspin-pwa-v17';
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './assets/app.v16.css',
-  './assets/cv-engine.v16.js',
-  './assets/gauge.v16.js',
-  './assets/cloud.v16.js',
-  './assets/ui.v16.js',
+  './assets/app.v17.css',
+  './assets/cv-engine.v17.js',
+  './assets/gauge.v17.js',
+  './assets/cloud.v17.js',
+  './assets/ui.v17.js',
   './manifest.json',
   './privacy.html',
   './terms.html',

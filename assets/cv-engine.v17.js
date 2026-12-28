@@ -7436,7 +7436,7 @@
         gc.ellipse(fitX + rr.cx * fitW,
           fitY + rr.cy * fitH,
           Math.max(4, rad * rr.rx * fitW),
-          Math.max(4, rad * rr.ry * fitH), 0, 0, Math.PI * 2);
+          Math.max(4, rad * rr.ry * fitH), (rr.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
       }
       ringPathR(BELT_DRAW_OUT);
       gc.strokeStyle = 'rgba(0,0,0,.55)';
@@ -7683,7 +7683,7 @@
     } else {
       var s = stageSize();
       var srcMax = Math.max(video.videoWidth || 0, video.videoHeight || 0);
-      var longEdge = recPrefs.quality === '1080p' ? (srcMax >= 2560 ? 2560 : 1920) : 1280;
+      var longEdge = recPrefs.quality === '1080p' ? 1920 : 1280;
       var scale = longEdge / Math.max(s.w, s.h, 1);
       recordCanvas.width = Math.max(2, Math.round(s.w * scale / 2) * 2);
       recordCanvas.height = Math.max(2, Math.round(s.h * scale / 2) * 2);
@@ -8588,17 +8588,8 @@
     try { return window.localStorage.getItem('isV14OrientLock') || 'auto'; } catch(e){ return 'auto'; }
   }
   function shouldForceLandscape(){
-    /* v14: Manual rotation lock (land90 / land270) rotates stageCard cleanly
-       when the phone is held portrait (e.g. iOS orientation lock ON). */
-    if (reportSheetOpen()) return false;
-    var lock = v14OrientLock();
-    if (lock !== 'land90' && lock !== 'land270') return false;
-    state.landscapeFlip = (lock === 'land270');
-    if (isLandscapeViewport()) return false;
-    var camTab = document.getElementById('tab-camera');
-    if (camTab && !camTab.classList.contains('active')) return false;
-    if (typeof uploadPanel !== 'undefined' && uploadPanel && !uploadPanel.hidden) return false;
-    return true;
+    /* v17: Follow real phone orientation only (same as v12). Never apply fake CSS rotate. */
+    return false;
   }
   function isEffectiveLandscape(){
     return !!state.forcedLandscape || isLandscapeViewport();
@@ -9124,15 +9115,20 @@
     return clampRailStage({
       cx: cx, cy: cy,
       rx: Math.max(0.08, rxPx / sw),
-      ry: Math.max(0.08, ryPx / sh)
+      ry: Math.max(0.08, ryPx / sh),
+      rot: (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0
     });
   }
   function isRailAspectDistorted(r){
     if (!r || !isFinite(r.rx) || !isFinite(r.ry) || r.rx <= 0 || r.ry <= 0) return true;
     var s = stageSize();
     if (!s.w || !s.h) return false;
-    var ratio = (r.ry * s.h) / Math.max(1, r.rx * s.w);
-    return ratio > 1.18 || ratio < 0.48;
+    var rotNorm = (((r.rot || 0) % 180) + 180) % 180;
+    var swap = rotNorm > 45 && rotNorm < 135;
+    var ratio = swap
+      ? (r.rx * s.w) / Math.max(1, r.ry * s.h)
+      : (r.ry * s.h) / Math.max(1, r.rx * s.w);
+    return ratio > 1.35 || ratio < 0.42;
   }
   function catEarPx(){ return toPx(CAT_EAR_N); }
   function syncCatEarFromRail(){
@@ -10877,20 +10873,21 @@
     /* --- green acceleration belt: filled band + both rings --- */
     var r = clampRailStage(state.railStage);
     var rcx = clamp(r.cx, 0.12, 0.88), rcy = clamp(r.cy, 0.12, 0.88);
-    var rrx = clamp(r.rx, 0.14, 0.55), rry = clamp(r.ry, 0.14, 0.55);
+    var rrx = clamp(r.rx, 0.08, 0.55), rry = clamp(r.ry, 0.08, 0.55);
+    var rrot = (r.rot || 0) * Math.PI / 180;
     function ringPathG(rad){
       g.beginPath();
       g.ellipse(rcx * st.w, rcy * st.h,
         Math.max(6, rad * rrx * st.w),
-        Math.max(6, rad * rry * st.h), 0, 0, Math.PI * 2);
+        Math.max(6, rad * rry * st.h), rrot, 0, Math.PI * 2);
     }
     g.beginPath();
     g.ellipse(rcx * st.w, rcy * st.h,
       Math.max(6, BELT_DRAW_OUT * rrx * st.w),
-      Math.max(6, BELT_DRAW_OUT * rry * st.h), 0, 0, Math.PI * 2);
+      Math.max(6, BELT_DRAW_OUT * rry * st.h), rrot, 0, Math.PI * 2);
     g.ellipse(rcx * st.w, rcy * st.h,
       Math.max(4, BELT_DRAW_IN * rrx * st.w),
-      Math.max(4, BELT_DRAW_IN * rry * st.h), 0, 0, Math.PI * 2, true);
+      Math.max(4, BELT_DRAW_IN * rry * st.h), rrot, 0, Math.PI * 2, true);
     g.fillStyle = 'rgba(43,255,110,.13)';
     g.fill();
     ringPathG(BELT_DRAW_OUT);
@@ -11463,7 +11460,7 @@
     });
     if (win.length < 10 ||
         win[win.length - 1].t - win[0].t < 500)
-      return cameraMoving || hw.gyroMoving;
+      return cameraMoving;
     var sumM = 0, sumB = 0, hi = 0, qHi = 0, borderHi = 0;
     win.forEach(function(h){
       sumM += h.m; sumB += h.b;
@@ -11477,14 +11474,11 @@
     var shareQHi = qHi / win.length;
     var shareBorder = borderHi / win.length;
     if (!cameraMoving){
-      /* Real camera pan/shake shifts the stadium RIM BORDER edges
-         uniformly; 1-2 fast Xtreme-Dashing beys orbit inside the
-         bowl and may visit 3-4 interior quadrants over 800ms without
-         moving the outer border. */
-      var globalPan = shareBorder >= 0.45 || meanM > 0.14;
-      if (globalPan && ((meanM > 0.026 && shareHi >= 0.55) ||
-          (meanM > 0.015 && meanB > 0.35 && shareHi >= 0.55) ||
-          meanM > 0.14)){
+      /* v17: Relaxed thresholds so handheld breathing/vibration never locks tracking out. */
+      var globalPan = shareBorder >= 0.72 || meanM > 0.28;
+      if (globalPan && ((meanM > 0.055 && shareHi >= 0.70) ||
+          (meanM > 0.035 && meanB > 0.50 && shareHi >= 0.70) ||
+          meanM > 0.28)){
         cameraMoving = true;
         cameraMotionSince = now;
         diagEvent('camera-motion-start',
@@ -11492,19 +11486,17 @@
           ' meanBase ' + meanB.toFixed(3) +
           ' qShare ' + shareQHi.toFixed(2) +
           ' bShare ' + shareBorder.toFixed(2));
-        setHint('<b>鏡頭移動中，唔起軌。</b>成個畫面郁緊嗰陣偵測唔準——' +
-          '停定手機、盤放返入橙色方格，畫面定落嚟會自動繼續校準／等發射，唔使撳掣。');
+        setHint('<b>鏡頭移動中。</b>稍停一下或者直接開始——2.5 秒後會自動繼續追蹤。');
       }
-    } else if (meanM < 0.012 || (shareBorder < 0.25 && meanM < 0.06)){
+    } else if (meanM < 0.045 || (shareBorder < 0.45 && meanM < 0.14) || (now - cameraMotionSince) > 2500){
       cameraMoving = false;
       cameraMotionEndedAt = now;
       diagEvent('camera-motion-end',
         ((now - cameraMotionSince) / 1000).toFixed(1) + 's');
       setHint('<b>鏡頭定返。</b>自動繼續：校準空盤／等陀螺入盤，發射就得。');
     }
-    /* Gyro corroborates instantly; scene analysis is the backstop
-       when motion permission was denied. Either one freezes spawn. */
-    return cameraMoving || hw.gyroMoving;
+    /* Gyro corroborates only when scene is actually panning; scene analysis auto-releases after 2.5s. */
+    return cameraMoving;
   }
   /* Pre-spawn sighting buffer (50th landing): bey-sized moving
      clusters seen while armed, kept ~2.5 s. If spawn confirms
@@ -14925,7 +14917,13 @@
       '<p class="rverdict"><b>⚠ 報告未生成到</b></p></div></div>' +
       '<section class="rsec"><h2 class="rsec-head">原因</h2>' +
       '<p class="fr-line">' + reason + '</p>' +
-      '<p class="fr-line">段片同數據冇唔見：可以即刻重試，或者去影片庫逐段補生成報告。</p>' +
+      '<p class="fr-line">段片同數據冇唔見：可以直接喺下面重播，或者去影片庫睇。</p>' +
+      '<div class="clip-box" id="clipBox"' + (lastVideoUrl ? '' : ' hidden') + ' style="margin:10px 0">' +
+      '<h3>▶ 錄影原檔（就算冇捉到軌跡都可以睇返）</h3>' +
+      '<video id="clipVideo" playsinline controls preload="metadata"' +
+      (lastVideoUrl ? ' src="' + lastVideoUrl + '"' : '') +
+      ' style="width:100%;max-height:46vh;border-radius:12px;background:#000" aria-label="今次發射錄影重播"></video>' +
+      '</div>' +
       '<div class="btn-row sheet-actions">' +
       '<button class="btn primary grow main-btn" id="reportRetryBtn" type="button">重試生成報告</button>' +
       '<button class="btn grow" id="reportLibBtn" type="button">🎞 去影片庫</button>' +
@@ -16168,18 +16166,17 @@
        Phones/browsers that cannot do 120 reject tier 0 or deliver
        below its floor and are stepped down automatically. */
     function gumTier(tier){
-      /* Max sharpness first (user: 調返最高畫質):
-         4K60 -> 1080p60 -> 4K30 -> 1080p (no floor) -> 720p60 -> 720p. */
-      if (tier === 0) return gum(3840, 2160, 60, 45);
-      if (tier === 1) return gum(1920, 1080, 60, 45);
-      if (tier === 2) return gum(3840, 2160, 30, 24);
-      if (tier === 3) return gum(1920, 1080, 60, 0);
-      if (tier === 4) return gum(1280, 720, 60, 45);
-      return gum(1280, 720, 60, 0);
+      /* v17: Cap at 1080p max (never 4K 3024x2160) so iPhone Safari
+         MediaRecorder produces crisp, reliable, playable replays. */
+      if (tier === 0) return gum(1920, 1080, 60, 45);
+      if (tier === 1) return gum(1920, 1080, 60, 0);
+      if (tier === 2) return gum(1280, 720, 60, 45);
+      if (tier === 3) return gum(1280, 720, 60, 0);
+      if (tier === 4) return gum(1280, 720, 30, 0);
+      return gum(960, 540, 30, 0);
     }
     function tierFloor(tier){
-      return (tier === 0 || tier === 1 || tier === 4) ? 45
-        : (tier === 2 ? 24 : 0);
+      return (tier === 0 || tier === 2) ? 45 : 0;
     }
     function streamFps(stream){
       try {
@@ -17196,9 +17193,11 @@
          fitted to the green pixels, so its r=0.705-0.795 band IS
          the drawn rail band. No bbox/tilt guessing. */
       var ef = result.green.ellipse;
+      var keepRot = (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0;
       setRailStage({ cx:ef.cx, cy:ef.cy,
                      rx:clamp(ef.rx, 0.12, 0.50),
-                     ry:clamp(ef.ry, 0.08, 0.50) });
+                     ry:clamp(ef.ry, 0.08, 0.50),
+                     rot:keepRot });
       state.railFit = { coverage:result.green.coverage,
         fitErr:result.green.fitErr, greenCount:result.green.count,
         source:'green-ellipse' };
@@ -17215,9 +17214,10 @@
         railRx * (stg.w / Math.max(stg.h, 1)) * tiltRatio,
         ((result.green.bottom - result.green.top) / 2) / 0.795),
         0.08, 0.50);
+      var keepRotB = (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0;
       setRailStage({ cx:result.green.cx,
                      cy:(result.green.top + result.green.bottom) / 2,
-                     rx:railRx, ry:railRy });
+                     rx:railRx, ry:railRy, rot:keepRotB });
       state.railFit = { coverage:result.green.coverage || null,
         fitErr:result.green.fitErr || null,
         greenCount:result.green.count, source:'green-bbox' };
@@ -17263,7 +17263,7 @@
           setRailStage({ cx:rr0.cx + clamp(scx * rr0.rx, -0.012, 0.012),
                          cy:rr0.cy + clamp((scy + 0.75) * rr0.ry,
                                            -0.012, 0.012),
-                         rx:rr0.rx, ry:rr0.ry });
+                         rx:rr0.rx, ry:rr0.ry, rot:rr0.rot || 0 });
           if (state.railFit) state.railFit.notchShift =
             { dx:clamp(scx * rr0.rx, -0.012, 0.012),
               dy:clamp((scy + 0.75) * rr0.ry, -0.012, 0.012) };
@@ -22981,7 +22981,7 @@
         c.beginPath();
         c.ellipse(up.rail.cx * w, up.rail.cy * h,
           Math.max(4, rad * up.rail.rx * w),
-          Math.max(4, rad * up.rail.ry * h), 0, 0, Math.PI * 2);
+          Math.max(4, rad * up.rail.ry * h), (up.rail.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
         c.strokeStyle = ri === 1
           ? 'rgba(53,224,101,.95)' : 'rgba(185,255,210,.45)';
         c.lineWidth = ri === 0 ? 2.6 : 1.8; c.stroke();
@@ -26752,7 +26752,7 @@
       if (g.railStage){
         var rr = g.railStage;
         c.beginPath();
-        c.ellipse(rr.cx * vw, rr.cy * vh, Math.max(4, rr.rx * vw), Math.max(4, rr.ry * vh), 0, 0, Math.PI * 2);
+        c.ellipse(rr.cx * vw, rr.cy * vh, Math.max(4, rr.rx * vw), Math.max(4, rr.ry * vh), (rr.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
         c.strokeStyle = 'rgba(53,224,101,0.72)';
         c.lineWidth = Math.max(1.5, vw * 0.003);
         c.stroke();
