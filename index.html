@@ -984,10 +984,10 @@
     font-weight:900; min-height:40px; }
   .rate-row button.active{ background:#FF7A1A; border-color:#FF7A1A;
     color:#1D0F00; }
-  .result-sheet .rate-row .rate-label{ color:var(--muted); }
-  .result-sheet .rate-row button{ background:#EEF5FC;
+  .result-sheet .rate-row .rate-label{ color:#9FB2C9; }
+  .result-sheet .rate-row button{ background:#141C2A; color:#E2EBF6; border:1px solid #2F3E58;
     border-color:var(--border); color:var(--deep); }
-  .result-sheet .rate-row button.active{ background:#FF7A1A;
+  .result-sheet .rate-row button.active{ background:#FF8A1F; color:#140B00; border-color:#FFAD5C;
     border-color:#FF7A1A; color:#1D0F00; }
   .clip-box .rate-row .rate-label{ color:#9DB4C8; }
   .clip-box .rate-row button{ background:#14141A; border-color:#3A3A46;
@@ -2996,6 +2996,26 @@
     position:absolute; top:8px; left:8px; z-index:4; pointer-events:none;
     background:rgba(7,9,13,.82); border:1px solid rgba(53,224,101,.6);
     color:#8CFFB0; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;
+  }
+  .post-replay .pr-speed-pill{
+    position:absolute; right:10px; top:10px; z-index:4; pointer-events:none;
+    background:rgba(7,9,13,.88); border:1px solid rgba(255,255,255,.16);
+    border-left:4px solid #FF8A1F; border-radius:4px;
+    transform:skewX(-10deg); padding:4px 10px 4px 9px;
+    display:flex; align-items:baseline; gap:5px;
+    box-shadow:0 6px 20px rgba(0,0,0,.6);
+  }
+  .post-replay .pr-speed-pill.b{ border-left-color:#2E9BFF; }
+  .post-replay .pr-speed-pill[hidden]{ display:none !important; }
+  .post-replay .pr-speed-pill b{
+    font-size:20px; font-weight:900; font-style:italic; letter-spacing:.3px;
+    color:#FF8A1F; font-variant-numeric:tabular-nums; line-height:1;
+    transform:skewX(10deg); display:inline-block;
+  }
+  .post-replay .pr-speed-pill.b b{ color:#2E9BFF; }
+  .post-replay .pr-speed-pill small{
+    font-size:9.5px; font-weight:800; color:#D8E4F3; letter-spacing:.6px;
+    transform:skewX(10deg); display:inline-block; white-space:nowrap;
   }
   .post-replay .pr-hd-badge.fallback{
     border-color:rgba(255,176,32,.6); color:#FFD77A;
@@ -25883,6 +25903,7 @@
       '<div class="pr-stage">' +
       '<span class="pr-hd-badge' + (useHd ? '' : ' fallback') + '" id="postQualityBadge">' +
       (useHd ? '● HD 原片重播' : '● 實拍格 480p') + '</span>' +
+      '<div class="pr-speed-pill" id="postSpeedPill" hidden><b id="postSpeedVal">0.0</b><small id="postSpeedUnit">KM/H 估算</small></div>' +
       (useHd
         ? '<video id="postHdVideo" playsinline muted preload="auto" src="' + hdUrl + '" aria-label="HD 高清原片重播"></video>' +
           '<canvas id="postOverlayCanvas" aria-label="軌跡同落點標記層"></canvas>'
@@ -25976,155 +25997,12 @@
         seg.PW * sc2, seg.PH * sc2);
     }
     c.restore();
-    if (postReplay.showOverlay === false) return;
-    /* Square + green belt in the replay too, so the marker's
-       position against the rail is readable at a glance. */
-    (function(){
-      c.save(); c.lineJoin = 'round';
-      c.beginPath();
-      geom.corners.forEach(function(cn, i){
-        if (i === 0) c.moveTo(cn.x * w, cn.y * h);
-        else c.lineTo(cn.x * w, cn.y * h);
-      });
-      c.closePath();
-      c.strokeStyle = 'rgba(255,138,30,.9)';
-      c.lineWidth = 2.4; c.stroke();
-      var rr = geom.railStage;
-      [1.0, 0.72].forEach(function(rad, ri){
-        c.beginPath();
-        c.ellipse(rr.cx * w, rr.cy * h,
-          Math.max(4, rad * rr.rx * w),
-          Math.max(4, rad * rr.ry * h), 0, 0, Math.PI * 2);
-        c.strokeStyle = ri === 0
-          ? 'rgba(53,224,101,.95)' : 'rgba(185,255,210,.75)';
-        c.lineWidth = ri === 0 ? 2.6 : 1.8; c.stroke();
-      });
-      c.restore();
-    })();
-    /* Post marker + trail + landing pin per bey. */
-    postReplay.recs.forEach(function(rec){
-      if (!rec.postInfo || !rec.samples) return;
-      var rel = postReplay.t - rec.postInfo.landingSegT;
-      var pts = rec.samples.filter(function(s){
-        return s.t <= rel; });
-      var ahead = rec.samples.filter(function(s){
-        return s.t > rel; });
-      function XY(s){
-        var f = postOuterToStageFrac(geom, { nx:s.ox, ny:s.oy });
-        return { x:f.x * w, y:f.y * h };
-      }
-      if (ahead.length > 1 && rel >= 0){
-        c.lineCap = 'round'; c.lineJoin = 'round';
-        c.beginPath();
-        ahead.forEach(function(s2, ai){
-          var ap = XY(s2);
-          if (ai === 0) c.moveTo(ap.x, ap.y);
-          else c.lineTo(ap.x, ap.y);
-        });
-        c.strokeStyle = rec.color;
-        /* Thin + faint: the future trail must not cover the
-           bey itself (19:22 screenshot: red bey under the
-           blue scribble). */
-        c.globalAlpha = 0.16; c.lineWidth = 2;
-        c.stroke(); c.globalAlpha = 1;
-      }
-      if (pts.length > 1){
-        c.lineCap = 'round'; c.lineJoin = 'round';
-        for (var i = 1; i < pts.length; i++){
-          var a = XY(pts[i - 1]), b = XY(pts[i]);
-          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y);
-          c.strokeStyle = pts[i].est ? '#8AA0B4' : rec.color;
-          c.globalAlpha = 0.30 + 0.55 * i / pts.length;
-          c.lineWidth = 3;
-          c.setLineDash(pts[i].est ? [5, 4] : []);
-          c.stroke();
-        }
-        c.setLineDash([]); c.globalAlpha = 1;
-      }
-      var land = rec.samples[0];
-      var lockSecR = rec.userCorrected ? 0 : (rec.openingLockSec || 0);
-      if (land && (rec.userCorrected || rel >= lockSecR - 0.02)){
-        var lp = XY(land);
-        /* A landing pin never sits outside the stadium: if the
-           stored display pair is stale/off-stage, place it from
-           the resolved score point on the rail ring instead. */
-        if (!isFinite(lp.x) || !isFinite(lp.y) ||
-            lp.x < 0 || lp.x > w || lp.y < 0 || lp.y > h){
-          var rrL = geom.railStage;
-          lp = { x:(rrL.cx + land.nx * rrL.rx) * w,
-                 y:(rrL.cy + land.ny * rrL.ry) * h };
-        }
-        c.beginPath(); c.arc(lp.x, lp.y, 8, 0, Math.PI * 2);
-        c.strokeStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
-        c.lineWidth = 3; c.stroke();
-        c.fillStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
-        c.font = '900 11px "Noto Sans TC", sans-serif';
-        c.textAlign = 'center';
-        c.fillText(rec.userCorrected ? '落點✓' : '落點', lp.x, lp.y - 12);
-      }
-      /* Interpolated marker + honest state: stepwise last-
-         sample drawing stuck the ring on the old spot then
-         teleported (frozen landing head), and the tag said
-         追蹤中 even on estimated/fragment stretches. Now the
-         ring moves between samples and says 估算中 / 碎片追蹤
-         when that is what it is. */
-      var cur = null, nxt = null, lastMeas = null;
-      rec.samples.forEach(function(s){
-        if (s.t <= rel){ cur = s; if (!s.est) lastMeas = s; }
-        else if (!nxt) nxt = s; });
-      /* Before the opening lock there is no landing and no ring
-         parked on an estimated centre: only a snapped moving
-         fragment may show, on the fragment itself. Estimated
-         stretches after lock stay on the last measured/fragment
-         spot instead of drifting to a prediction. */
-      var preLock = rel < (rec.openingLockSec || 0) - 0.02;
-      if (cur && rel >= 0 && !(preLock && !cur.fragSnap)){
-        var drawS = (cur.est && !cur.fragSnap && lastMeas)
-          ? lastMeas : cur;
-        var cp = XY(drawS);
-        var curEst = !!cur.est, curFrag = !!cur.frag;
-        if (nxt && nxt.t > cur.t && nxt.t - cur.t <= 0.25 &&
-            !(nxt.est && !nxt.fragSnap &&
-              Math.hypot(nxt.nx - cur.nx,
-                nxt.ny - cur.ny) > 0.18)){
-          var np = XY(nxt);
-          var kk = (rel - cur.t) / (nxt.t - cur.t);
-          cp = { x:cp.x + (np.x - cp.x) * kk,
-                 y:cp.y + (np.y - cp.y) * kk };
-          curEst = curEst || !!nxt.est;
-          curFrag = curFrag || !!nxt.frag;
-        } else if (rel - cur.t > 0.12) curEst = true;
-        c.beginPath(); c.arc(cp.x, cp.y, 17, 0, Math.PI * 2);
-        c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 7;
-        c.stroke();
-        c.beginPath(); c.arc(cp.x, cp.y, 17, 0, Math.PI * 2);
-        c.strokeStyle = curEst ? '#8AA0B4' : '#FFD95E';
-        c.lineWidth = 4;
-        c.setLineDash(curEst ? [5, 4] : []);
-        c.stroke(); c.setLineDash([]);
-        c.beginPath(); c.arc(cp.x, cp.y, 10, 0, Math.PI * 2);
-        c.strokeStyle = curEst ? '#8AA0B4' : rec.color;
-        c.lineWidth = 3; c.stroke();
-        c.beginPath(); c.arc(cp.x, cp.y, 3.6, 0, Math.PI * 2);
-        c.fillStyle = '#fff'; c.fill();
-        c.font = '900 12px "Noto Sans TC", sans-serif';
-        var tag = '陀螺 ' + rec.trackId + ' ' +
-          (curEst ? '估算中（未捉實）'
-            : curFrag ? '碎片追蹤中' : '追蹤中');
-        var tw2 = c.measureText(tag).width + 14;
-        var tx2 = Math.min(Math.max(cp.x - tw2 / 2, 4),
-          Math.max(4, w - tw2 - 4));
-        var ty2 = Math.max(14, cp.y - 30);
-        c.fillStyle = 'rgba(8,26,44,.88)';
-        c.beginPath();
-        if (c.roundRect) c.roundRect(tx2, ty2 - 10, tw2, 20, 10);
-        else c.rect(tx2, ty2 - 10, tw2, 20);
-        c.fill();
-        c.fillStyle = curEst ? '#C7D9EA' : '#FFD95E';
-        c.textAlign = 'center';
-        c.fillText(tag, tx2 + tw2 / 2, ty2 + 4);
-      }
-    });
+    var spPill = document.getElementById('postSpeedPill');
+    if (postReplay.showOverlay === false){
+      if (spPill) spPill.hidden = true;
+      return;
+    }
+    drawEsportsBroadcastOverlay(c, geom, postReplay.recs, postReplay.t, 0, 0, w, h, true);
     /* Caption cue for the playhead. */
     var relT = postReplay.t - postReplay.landingSegT;
     var cueIdx = -1;
@@ -26191,6 +26069,150 @@
     if (postReplay.raf) cancelAnimationFrame(postReplay.raf);
     postReplay.raf = requestAnimationFrame(postReplayLoop);
   }
+  /* Shared @gengischad-style clean esports broadcast overlay:
+     InfinitySpin A=Orange (#FF8A1F) / B=Blue (#2E9BFF),
+     thin glowing trails, floating solid name pills, no ugly thick box,
+     plus skewed live KM/H pill (estimated from BX-10 36.5cm Battle Zone). */
+  function drawEsportsBroadcastOverlay(c, geom, recs, segT, ox, oy, dw, dh, updatePill){
+    var BX10_NORM_TO_KMH = 0.1825 * 3.6; /* 1.0 norm radius = 0.1825m */
+    var leadKmh = 0, leadIsB = false, hasLiveSpd = false;
+    c.save();
+    (recs || []).forEach(function(rec, rIdx){
+      if (!rec || !rec.samples || !rec.samples.length) return;
+      var isB = (rec.trackId === 'B' || rIdx === 1);
+      var col = isB ? '#2E9BFF' : '#FF8A1F';
+      var txtCol = isB ? '#FFFFFF' : '#120A00';
+      var landSegT = (rec.postInfo && isFinite(rec.postInfo.landingSegT))
+        ? rec.postInfo.landingSegT : (postReplay.landingSegT || 0);
+      var rel = segT - landSegT;
+      var pts = rec.samples.filter(function(s){ return s.t <= rel; });
+      var ahead = rec.samples.filter(function(s){ return s.t > rel; });
+      function XY(s){
+        if (isFinite(s.ox) && isFinite(s.oy) && typeof postOuterToStageFrac === 'function'){
+          var f = postOuterToStageFrac(geom, { nx:s.ox, ny:s.oy });
+          return { x: ox + f.x * dw, y: oy + f.y * dh };
+        }
+        var rr = geom.railStage || { cx:0.5, cy:0.5, rx:0.35, ry:0.35 };
+        return { x: ox + (rr.cx + s.nx * rr.rx) * dw, y: oy + (rr.cy + s.ny * rr.ry) * dh };
+      }
+      /* Ultra-subtle future path hint */
+      if (ahead.length > 1 && rel >= 0){
+        c.beginPath();
+        ahead.forEach(function(s2, ai){ var ap = XY(s2); if (ai === 0) c.moveTo(ap.x, ap.y); else c.lineTo(ap.x, ap.y); });
+        c.strokeStyle = col; c.globalAlpha = 0.12; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.stroke(); c.globalAlpha = 1;
+      }
+      /* Thin glowing esports trail behind the spinning bey */
+      if (pts.length > 1){
+        var tailStart = Math.max(1, pts.length - 48);
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        for (var i = tailStart; i < pts.length; i++){
+          var a = XY(pts[i - 1]), b = XY(pts[i]);
+          var frac = (i - tailStart + 1) / Math.max(1, pts.length - tailStart);
+          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y);
+          c.strokeStyle = pts[i].est ? '#8AA0B4' : col;
+          c.globalAlpha = 0.18 + 0.78 * frac;
+          c.lineWidth = 1.6 + 1.8 * frac;
+          c.setLineDash(pts[i].est ? [4, 4] : []);
+          if (!pts[i].est){ c.shadowColor = col; c.shadowBlur = 9 * frac; }
+          else { c.shadowBlur = 0; }
+          c.stroke();
+        }
+        c.setLineDash([]); c.shadowBlur = 0; c.globalAlpha = 1;
+      }
+      /* Minimal crisp landing pin */
+      var land = rec.samples[0];
+      var lockSecR = rec.userCorrected ? 0 : (rec.openingLockSec || 0);
+      if (land && (rec.userCorrected || rel >= lockSecR - 0.02)){
+        var lp = XY(land);
+        if (isFinite(lp.x) && isFinite(lp.y)){
+          c.save();
+          c.fillStyle = rec.userCorrected ? '#35E065' : col;
+          c.strokeStyle = '#07090D'; c.lineWidth = 1.8;
+          c.beginPath(); c.arc(lp.x, lp.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.font = '900 10px system-ui, -apple-system, sans-serif';
+          c.textAlign = 'center';
+          var lTag = rec.userCorrected ? '落點✓' : (rec.trackId || (isB ? 'B' : 'A')) + ' 落點';
+          c.fillStyle = 'rgba(7,9,13,.82)';
+          var lw = c.measureText(lTag).width + 8;
+          c.fillRect(lp.x - lw / 2, lp.y - 20, lw, 13);
+          c.fillStyle = rec.userCorrected ? '#35E065' : col;
+          c.fillText(lTag, lp.x, lp.y - 10);
+          c.restore();
+        }
+      }
+      /* Interpolated blade marker + floating solid rectangular esports name pill */
+      var cur = null, nxt = null, lastMeas = null;
+      rec.samples.forEach(function(s){
+        if (s.t <= rel){ cur = s; if (!s.est) lastMeas = s; }
+        else if (!nxt) nxt = s;
+      });
+      var preLock = rel < (rec.openingLockSec || 0) - 0.02;
+      if (cur && rel >= 0 && !(preLock && !cur.fragSnap)){
+        var drawS = (cur.est && !cur.fragSnap && lastMeas) ? lastMeas : cur;
+        var cp = XY(drawS);
+        var curEst = !!cur.est, curFrag = !!cur.frag;
+        if (nxt && nxt.t > cur.t && nxt.t - cur.t <= 0.25 &&
+            !(nxt.est && !nxt.fragSnap && Math.hypot(nxt.nx - cur.nx, nxt.ny - cur.ny) > 0.18)){
+          var np = XY(nxt), kk = (rel - cur.t) / (nxt.t - cur.t);
+          cp = { x: cp.x + (np.x - cp.x) * kk, y: cp.y + (np.y - cp.y) * kk };
+          curEst = curEst || !!nxt.est;
+          curFrag = curFrag || !!nxt.frag;
+        } else if (rel - cur.t > 0.12) curEst = true;
+        /* Estimate instantaneous KM/H from recent measured samples */
+        var kmh = 0;
+        if (pts.length >= 2){
+          var sB = pts[pts.length - 1];
+          var sA = pts[Math.max(0, pts.length - 3)];
+          var dtS = Math.max(0.02, sB.t - sA.t);
+          var dn = Math.hypot((sB.nx || 0) - (sA.nx || 0), (sB.ny || 0) - (sA.ny || 0));
+          kmh = Math.min(28, dn / dtS * BX10_NORM_TO_KMH);
+        }
+        if (kmh > leadKmh || !hasLiveSpd){ leadKmh = kmh; leadIsB = isB; hasLiveSpd = true; }
+        /* Sleek minimal reticle around spinning blade (never hides metal design) */
+        c.beginPath(); c.arc(cp.x, cp.y, 13, 0, Math.PI * 2);
+        c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 4.2; c.stroke();
+        c.beginPath(); c.arc(cp.x, cp.y, 13, 0, Math.PI * 2);
+        c.strokeStyle = curEst ? '#8AA0B4' : col;
+        c.lineWidth = 2.4; c.setLineDash(curEst ? [4, 3] : []);
+        if (!curEst){ c.shadowColor = col; c.shadowBlur = 10; }
+        c.stroke(); c.setLineDash([]); c.shadowBlur = 0;
+        /* Solid floating esports name badge directly above blade */
+        var label = (rec.trackId || (isB ? 'B' : 'A')) + (curEst ? ' · 估算' : curFrag ? ' · 碎片' : '');
+        c.font = 'italic 900 11px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+        var bw = c.measureText(label).width + 14;
+        var bh = 18;
+        var bx = Math.min(Math.max(cp.x - bw / 2, ox + 4), ox + Math.max(4, dw - bw - 4));
+        var by = Math.max(oy + 4, cp.y - 35);
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 8;
+        c.fillStyle = curEst ? '#334155' : col;
+        c.beginPath();
+        if (c.roundRect) c.roundRect(bx, by, bw, bh, 3);
+        else c.rect(bx, by, bw, bh);
+        c.fill();
+        c.shadowBlur = 0;
+        c.fillStyle = curEst ? '#E2E8F0' : txtCol;
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
+        c.restore();
+      }
+    });
+    c.restore();
+    if (updatePill){
+      var pill = document.getElementById('postSpeedPill');
+      var pVal = document.getElementById('postSpeedVal');
+      if (pill && pVal){
+        if (hasLiveSpd){
+          pill.hidden = false;
+          pill.classList.toggle('b', !!leadIsB);
+          pVal.textContent = leadKmh.toFixed(1);
+        } else {
+          pill.hidden = true;
+        }
+      }
+    }
+  }
   function drawHdReplayOverlay(){
     var ov = document.getElementById('postOverlayCanvas');
     var hv = document.getElementById('postHdVideo');
@@ -26202,7 +26224,8 @@
     }
     var c = ov.getContext('2d');
     c.clearRect(0, 0, ov.width, ov.height);
-    if (!postReplay.showOverlay) return;
+    var spPill = document.getElementById('postSpeedPill');
+    if (!postReplay.showOverlay){ if (spPill) spPill.hidden = true; return; }
     var recs = postReplay.recs || [];
     var geom = (postReplay.seg && postReplay.seg.geom) || (typeof postGeomSnapshot === 'function' ? postGeomSnapshot() : null);
     if (!geom || !geom.corners) return;
@@ -26210,41 +26233,7 @@
     var sc = Math.min(ov.width / vw, ov.height / vh);
     var dw = vw * sc, dh = vh * sc;
     var ox = (ov.width - dw) / 2, oy = (ov.height - dh) / 2;
-    c.save(); c.lineJoin = 'round';
-    c.beginPath();
-    geom.corners.forEach(function(cn, i){
-      var px = ox + cn.x * dw, py = oy + cn.y * dh;
-      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-    });
-    c.closePath();
-    c.strokeStyle = 'rgba(255,148,26,.82)'; c.lineWidth = 2; c.stroke();
-    if (geom.railStage){
-      var rr = geom.railStage;
-      c.beginPath();
-      c.ellipse(ox + rr.cx * dw, oy + rr.cy * dh,
-        Math.max(4, rr.rx * dw), Math.max(4, rr.ry * dh), 0, 0, Math.PI * 2);
-      c.strokeStyle = 'rgba(53,224,101,.68)'; c.lineWidth = 1.8; c.stroke();
-    }
-    recs.forEach(function(rec){
-      var s0 = rec.samples && rec.samples[0];
-      var fx, fy;
-      if (s0 && isFinite(s0.ox) && isFinite(s0.oy) && typeof postOuterToStageFrac === 'function'){
-        var f = postOuterToStageFrac(geom, { nx:s0.ox, ny:s0.oy });
-        fx = f.x; fy = f.y;
-      } else if (geom.railStage){
-        fx = geom.railStage.cx + rec.nx * geom.railStage.rx;
-        fy = geom.railStage.cy + rec.ny * geom.railStage.ry;
-      } else return;
-      var lx = ox + fx * dw, ly = oy + fy * dh;
-      c.beginPath(); c.arc(lx, ly, 8, 0, Math.PI * 2);
-      c.strokeStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
-      c.lineWidth = 2.8; c.stroke();
-      c.fillStyle = rec.userCorrected ? '#35E065' : '#FFD95E';
-      c.font = '900 11px "Noto Sans TC", sans-serif';
-      c.textAlign = 'center';
-      c.fillText(rec.userCorrected ? (rec.trackId || 'A') + ' 落點✓' : (rec.trackId || 'A') + ' 落點', lx, ly - 12);
-    });
-    c.restore();
+    drawEsportsBroadcastOverlay(c, geom, recs, postReplay.t, ox, oy, dw, dh, true);
   }
   function setupPostReplay(recs){
     stopPostReplay();
@@ -26303,12 +26292,19 @@
       var fixH = document.getElementById('postFixBtn');
       if (fixH) fixH.addEventListener('click', openRealFixFromReplay);
       if (ov) ov.addEventListener('click', openRealFixFromReplay);
+      var hdRaf = null;
       var syncH = function(){
         var cur = hv.currentTime || 0;
+        postReplay.t = cur;
         var dur = isFinite(hv.duration) && hv.duration > 0 ? hv.duration : 10;
         if (rangeH){ rangeH.min = '0'; rangeH.max = dur.toFixed(2); if (!rangeH.__dragging) rangeH.value = cur.toFixed(2); }
         if (timeH) timeH.textContent = cur.toFixed(2) + 's';
         drawHdReplayOverlay();
+      };
+      var hdTick = function(){
+        if (hv.paused || hv.ended){ hdRaf = null; return; }
+        syncH();
+        hdRaf = requestAnimationFrame(hdTick);
       };
       hv.addEventListener('loadedmetadata', function(){
         var lt = recs[0] && isFinite(recs[0].contactT) ? recs[0].contactT
@@ -26318,8 +26314,8 @@
       });
       hv.addEventListener('timeupdate', syncH);
       hv.addEventListener('seeked', syncH);
-      hv.addEventListener('play', function(){ if (playH) playH.textContent = '⏸ 暫停'; });
-      hv.addEventListener('pause', function(){ if (playH) playH.textContent = '▶ 播'; });
+      hv.addEventListener('play', function(){ if (playH) playH.textContent = '⏸ 暫停'; if (!hdRaf) hdRaf = requestAnimationFrame(hdTick); });
+      hv.addEventListener('pause', function(){ if (playH) playH.textContent = '▶ 播'; if (hdRaf){ cancelAnimationFrame(hdRaf); hdRaf = null; } });
       if (playH) playH.addEventListener('click', function(){ if (hv.paused) tryPlayVideo(hv); else hv.pause(); });
       if (rangeH){
         rangeH.addEventListener('pointerdown', function(){ rangeH.__dragging = true; });
