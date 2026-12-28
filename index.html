@@ -2987,8 +2987,14 @@
   .post-replay{ background:#0D121B !important; border:1px solid #253147 !important; }
   .post-replay .pr-stage{ position:relative; background:#000; border-radius:10px; overflow:hidden; }
   .post-replay video#postHdVideo{
-    width:100%; max-height:46vh; display:block; background:#000; object-fit:contain;
+    width:100%; max-height:46vh; display:block; background:#0B0F17; object-fit:contain;
+    transform:translateZ(0); -webkit-transform:translateZ(0);
   }
+  .save-local-btn{
+    background:#141C2A !important; border:1.5px solid #FF8A1F !important;
+    color:#FFC28A !important; font-weight:900 !important;
+  }
+  .save-local-btn[disabled]{ opacity:.65 !important; border-color:#2BD97F !important; color:#8CFFB0 !important; }
   .post-replay canvas#postOverlayCanvas{
     position:absolute; inset:0; width:100%; height:100%; display:block; cursor:crosshair;
   }
@@ -3689,7 +3695,7 @@
         <div class="upload-panel" id="libraryPanel" hidden role="dialog" aria-label="影片庫">
           <button class="learn-close" id="libraryCloseBtn" type="button" aria-label="關閉影片庫">×</button>
           <h2>🎞 影片庫</h2>
-          <p>每段儲存片都有自己完整報告（落點、追蹤甩段、加速、評分、改善），撳入即睇；未有報告嗰啲開庫會逐段自動補生成，做唔到會寫明原因。每局分析完（上載影片或者即時偵測）會自動 save 入嚟，自己嗰啲排最前；即時偵測嗰陣錄影仲錄緊都唔使等——報告即刻入庫，撳「■ 停錄影」段片會自動補入同一局，淨係錄影未分析嘅片停咗亦會自己入庫，<b>存喺呢部機嘅瀏覽器入面</b>：閂咗頁再開返都列得返、<b>重睇報告＋播片講解</b>、<b>播原片＋追蹤</b>（標記同路線畫喺段片上面跟住陀螺，仲有 0.5×／1.5×／2× 速度掣）。你俾嗰 5 段片已經分析完，報告喺下面，撳「重睇報告＋講解」或者「播原片＋追蹤」，播嗰陣畫面會自動打直（唔使打橫部機），撳片中間或者下面橙色「▶ 播」掣就播，片上面有藍／粉紅圈跟住兩隻陀螺、實線係行過嘅路線；自己錄／上載嘅保留最近 10 局（舊嘅自動清走，唔會無限塞爆部機）；「下載片」係額外備份存入手機相簿／檔案。清瀏覽器網站數據會一齊清走個庫。</p>
+          <p>每段儲存片都有自己完整報告（落點、追蹤甩段、加速、評分、改善），撳入即睇；未有報告嗰啲開庫會逐段自動補生成，做唔到會寫明原因。每局分析完（上載影片或者即時偵測）會自動 save 入嚟，自己嗰啲排最前；即時偵測嗰陣錄影仲錄緊都唔使等——報告即刻入庫，撳「■ 停錄影」段片會自動補入同一局，淨係錄影未分析嘅片停咗亦會自己入庫，<b>存喺呢部機嘅瀏覽器入面</b>：閂咗頁再開返都列得返、<b>重睇報告＋播片講解</b>、<b>播原片＋追蹤</b>（標記同路線畫喺段片上面跟住陀螺，仲有 0.5×／1.5×／2× 速度掣）。你俾嗰 5 段片已經分析完，報告喺下面，撳「重睇報告＋講解」或者「播原片＋追蹤」，播嗰陣畫面會自動打直（唔使打橫部機），撳片中間或者下面橙色「▶ 播」掣就播，片上面有藍／粉紅圈跟住兩隻陀螺、實線係行過嘅路線；<b>系統本機最多只保留 5 條</b>（撳報告頁「💾 儲存到本機」先存；第 6 條會取代最舊嗰條；想無限保留請☁️存到自己 Google Drive）；「下載片」係額外備份存入手機相簿／檔案。清瀏覽器網站數據會一齊清走個庫。</p>
           <p class="up-status warn" id="libraryStatus" aria-live="polite"></p>
           <div class="tracked-wrap" id="libraryPlayerWrap" hidden>
             <video class="lib-player" id="libraryPlayer" playsinline preload="auto" aria-label="影片庫原片播放，連陀螺追蹤標記同路線"></video>
@@ -11487,9 +11493,9 @@
     return can60 ? 60 : 30;
   }
   function computeTargetBitrate(){
-    return recPrefs.quality === '1080p' ? 16000000 : 8000000;
+    return recPrefs.quality === '1080p' ? 8000000 : 6000000;
   }
-  var RECORD_FPS = 30, RECORD_BITRATE = 16000000;
+  var RECORD_FPS = 30, RECORD_BITRATE = 8000000;
   var recordFrameCount = 0, recordMime = '', recordUsingRaw = false;
   var recordBytesWritten = 0;
   var recordDrawTimes = [];
@@ -12089,8 +12095,8 @@
         (recordUsingRaw ? 'RAW ' : '') +
         recW + 'x' + recH + ' · ' +
         recordFrameCount + ' frames');
-      var libSavedMsg = saveRecordingToLibrary(
-        lastVideoBlob, lastVideoName, recordStartedWallAt);
+      var libSavedMsg = '錄影完成（' + (Math.round(lastVideoBlob.size / 1048576 * 10) / 10) +
+        ' MB）— 撳報告「💾 儲存到本機（' + videoLibrary.length + '/' + LIB_MAX + '）」或「☁️ 存雲端」保存。';
       setLearnStatus(libSavedMsg);
       if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
       lastVideoUrl = URL.createObjectURL(lastVideoBlob);
@@ -19370,7 +19376,8 @@
       '</div></details>' +
       '<div class="btn-row sheet-actions">' +
       '<button class="btn correct-btn" id="correctLandBtn" type="button">⌖ 改落點</button>' +
-      '<button class="btn cloud-upload-btn grow" id="resultCloudBtn" type="button">☁️ 上載雲端俾 AI</button>' +
+      '<button class="btn save-local-btn" id="resultSaveLocalBtn" type="button">💾 存本機 (' + videoLibrary.length + '/' + LIB_MAX + ')</button>' +
+      '<button class="btn cloud-upload-btn grow" id="resultCloudBtn" type="button">☁️ 存雲端</button>' +
       '<button class="btn primary main-btn" id="againBtn" type="button">' +
       (r.source && r.source.indexOf('上載') === 0 ? '再分析' : '再測') + '</button></div>' +
       '<p class="rshare-note" id="resultShareNote">' +
@@ -19394,6 +19401,30 @@
     }
     drawTrajectoryMap(r, recs);
     if (typeof wireBiasReset === 'function') wireBiasReset(resultSheet, recs);
+    var slBtn = document.getElementById('resultSaveLocalBtn');
+    if (slBtn){
+      slBtn.addEventListener('click', function(){
+        var curCount = videoLibrary.length;
+        if (curCount >= LIB_MAX){
+          if (!confirm('系統本機已存滿 ' + LIB_MAX + '/' + LIB_MAX + ' 條！\n繼續儲存會取代最舊嗰條（建議先撳「☁️ 存雲端」保留）。確定儲存？')){
+            return;
+          }
+        }
+        var useBlob = lastVideoBlob || (lastReportLibraryEntry && lastReportLibraryEntry.blob) || null;
+        var useSeg = lastPostSegment || (window.__pendingLiveSave && window.__pendingLiveSave.seg) || null;
+        var useKind = (r.source && r.source.indexOf('上載') === 0) ? 'upload' : 'live';
+        var useTitle = (useKind === 'upload' && lastVideoName) ? lastVideoName
+          : ('即時偵測 ' + new Date().toLocaleTimeString('zh-HK', { hour:'2-digit', minute:'2-digit' }));
+        var saved = useSeg ? addToLibrary(useKind, recs, useSeg, useBlob, useTitle)
+          : (useBlob ? (addRecordingToLibrary(useBlob, lastVideoName || '', useTitle, true), true) : false);
+        if (saved){
+          slBtn.textContent = '✓ 已存 (' + videoLibrary.length + '/' + LIB_MAX + ')';
+          slBtn.disabled = true;
+          var rsn = document.getElementById('resultShareNote');
+          if (rsn) rsn.textContent = '✓ 已存入本機影片庫（' + videoLibrary.length + '/' + LIB_MAX + ' 條）。想無限儲存可撳「☁️ 存雲端」。';
+        }
+      });
+    }
     var rcBtn = document.getElementById('resultCloudBtn');
     if (rcBtn){
       rcBtn.addEventListener('click', function(){
@@ -20485,12 +20516,12 @@
       updateRotatePrompt(false);
       draw();
       if (hasManualLearnedFrame() && manualCalibrated){
-        /* Hand-fitted whole-cover square remembered: use it as-is,
-           auto-detect must not shrink/replace it (44th). */
-        setStadiumStatus('✓ 手動方格已記住，包晒成個盤＋膠蓋', 'ok');
-        startDetection();
+        /* Hand-fitted whole-cover square remembered: stay idle until user taps Start. */
+        setStadiumStatus('✓ 方格已就緒 — 撳「開始偵測」先倒數同錄影', 'ok');
+        setHint('<b>方格已準備好。</b>撳下面大掣「開始偵測」先會倒數、追蹤同錄影。');
+        syncMainBtn();
       } else {
-        startAutoAlign({ autoStart:true });
+        startAutoAlign({ autoStart:false });
       }
     }).catch(function(err){
       if (!state.forcedLandscape &&
@@ -21520,9 +21551,9 @@
       setHint(best.manualKept
         ? '<b>手動位置係準嘅，自動唔會移走佢。</b>方格保持包晒成個盤＋膠蓋、軌道圈保持貼綠色加速帶；自動候選偏離手動位置已經拒絕。想俾自動重新搵，先撳「⟲ 方格」重置。'
         : confirmed
-        ? '<b>已自動搵到個盤，方格包晒膠蓋、軌道圈自動貼綠色加速帶、貓耳凹位已定位（信心 ' + pct + '%）。</b>' +
+        ? '<b>已自動搵到個盤（信心 ' + pct + '%）。</b>' +
           (cat && cat.flipped ? '偵測到個盤方向反咗，已用貓耳凹位校正返。' : '') +
-          '唔使手拖；唔貼先撳「撳四角」逐角修正，或者分開拖方格／軌道圈。'
+          '<b>撳「開始偵測」先會倒數、追蹤同錄影</b>；唔貼可先「撳四角」修正。'
         : '<b>方格已貼近個盤（信心 ' + pct + '%），但未夠肯定。</b>' +
           '可以直接開始；想準啲撳「撳四角」逐個撳盤四角修正。');
       syncAlignUi();
@@ -26335,14 +26366,22 @@
     if (!hasSeg && !hdUrl) return '';
     var useHd = !!hdUrl;
     var recBusy = !useHd && typeof recorder !== 'undefined' && !!recorder;
+    var posterAttr = '';
+    if (useHd && hasSeg && typeof libraryThumb === 'function'){
+      try {
+        var _pUrl = libraryThumb(lastPostSegment, recs);
+        if (_pUrl) posterAttr = ' poster="' + _pUrl + '"';
+      } catch(e){}
+    }
     return '<div class="post-replay" id="postReplayBox">' +
       '<div class="pr-stage" id="postReplayStage">' +
       '<span class="pr-hd-badge' + (useHd ? '' : ' fallback') + '" id="postQualityBadge">' +
       (useHd ? '● HD 原片重播（3× Retina）' : (recBusy ? '⏳ HD 原片封裝中…' : '● 實拍格 480p')) + '</span>' +
       '<div class="pr-speed-pill" id="postSpeedPill" hidden><b id="postSpeedVal">0.0</b><small id="postSpeedUnit">KM/H 估算</small></div>' +
       (useHd
-        ? '<video id="postHdVideo" playsinline muted preload="auto" src="' + hdUrl + '" aria-label="HD 高清原片重播"></video>' +
-          '<canvas id="postOverlayCanvas" aria-label="軌跡同落點標記層"></canvas>'
+        ? '<video id="postHdVideo" playsinline webkit-playsinline muted preload="auto"' + posterAttr + ' src="' + hdUrl + '" aria-label="HD 高清原片重播"></video>' +
+          '<canvas id="postOverlayCanvas" aria-label="軌跡同落點標記層"></canvas>' +
+          '<canvas id="postReplayCanvas" hidden aria-label="實拍片段後備重播"></canvas>'
         : '<canvas id="postReplayCanvas" aria-label="實拍片段重播，連追蹤標記"></canvas>') +
       '<div class="pr-caption" id="postCaption" aria-live="polite" hidden></div>' +
       '</div>' +
@@ -26749,12 +26788,42 @@
         syncH();
         hdRaf = requestAnimationFrame(hdTick);
       };
-      hv.addEventListener('loadedmetadata', function(){
+      var didInitialSeek = false;
+      var fellBackToSeg = false;
+      var fallbackToCanvas = function(reason){
+        if (fellBackToSeg || !lastPostSegment || !recs.length || !recs[0].postInfo) return;
+        fellBackToSeg = true;
+        postReplay.hdMode = false;
+        hv.hidden = true;
+        if (ov) ov.hidden = true;
+        var fb = document.getElementById('postReplayCanvas');
+        if (fb) fb.hidden = false;
+        var bdg = document.getElementById('postQualityBadge');
+        if (bdg){ bdg.classList.add('fallback'); bdg.textContent = '⚠ ' + (reason || '原片解碼失敗，已切回實拍格'); }
+        if (typeof drawPostReplay === 'function') drawPostReplay();
+      };
+      var doInitialReady = function(){
+        if (hv.videoWidth > 0 && hv.videoHeight > 0){
+          var bdg = document.getElementById('postQualityBadge');
+          if (bdg && !fellBackToSeg) bdg.textContent = '● HD ' + hv.videoWidth + '×' + hv.videoHeight + '（3× Retina）';
+        }
+        if (didInitialSeek) return;
+        didInitialSeek = true;
         var lt = recs[0] && isFinite(recs[0].contactT) ? recs[0].contactT
           : (recs[0] && isFinite(recs[0].landingT) ? recs[0].landingT : 0);
-        try { hv.currentTime = Math.max(0, lt - 0.5); } catch(e){}
+        var target = Math.max(0.05, lt - 0.5);
+        if (isFinite(hv.duration) && hv.duration > 0.2) target = Math.min(target, Math.max(0.05, hv.duration - 0.1));
+        try { hv.currentTime = target; } catch(e){}
         syncH();
-      });
+      };
+      hv.addEventListener('loadeddata', doInitialReady);
+      hv.addEventListener('canplay', doInitialReady);
+      hv.addEventListener('error', function(){ fallbackToCanvas('原片無法解碼，已切回實拍格'); });
+      setTimeout(function(){
+        if (!fellBackToSeg && hv.readyState >= 2 && hv.videoWidth === 0){
+          fallbackToCanvas('原片畫面空白，已切回實拍格');
+        }
+      }, 2500);
       hv.addEventListener('timeupdate', syncH);
       hv.addEventListener('seeked', syncH);
       hv.addEventListener('play', function(){ if (playH) playH.textContent = '⏸ 暫停'; if (!hdRaf) hdRaf = requestAnimationFrame(hdTick); });
@@ -27809,7 +27878,7 @@
      Structured clone keeps the report, replay segment frames
      and the original clip blob together per entry. */
   var LIB_DB = 'bey-video-library', LIB_STORE = 'entries';
-  var LIB_MAX = 10;
+  var LIB_MAX = 5;
   function libDb(){
     return new Promise(function(resolve, reject){
       if (!window.indexedDB){ reject(new Error('no-idb')); return; }
@@ -29565,11 +29634,8 @@
           }
           var liveLearnNote = learnFromPostTracks(
             result.tracks, segment, 'live');
-          addToLibrary('live', recs, segment,
-            (typeof lastVideoBlob !== 'undefined' &&
-             lastVideoBlob) ? lastVideoBlob : null,
-            '即時偵測 ' + new Date().toLocaleTimeString('zh-HK',
-              { hour:'2-digit', minute:'2-digit' }));
+          window.__pendingLiveSave = { kind:'live', recs:recs, seg:segment,
+            title:'即時偵測 ' + new Date().toLocaleTimeString('zh-HK', { hour:'2-digit', minute:'2-digit' }) };
           recs.forEach(function(rec){
             rec.learnNote = liveLearnNote; });
         } else if (isNew){
@@ -29580,11 +29646,8 @@
           /* Post-analysis failed is not a reason to lose the
              run: save report + segment anyway (clip attaches
              when recording stops, same as the fused path). */
-          addToLibrary('live', recs, segment,
-            (typeof lastVideoBlob !== 'undefined' &&
-             lastVideoBlob) ? lastVideoBlob : null,
-            '即時偵測 ' + new Date().toLocaleTimeString('zh-HK',
-              { hour:'2-digit', minute:'2-digit' }));
+          window.__pendingLiveSave = { kind:'live', recs:recs, seg:segment,
+            title:'即時偵測 ' + new Date().toLocaleTimeString('zh-HK', { hour:'2-digit', minute:'2-digit' }) };
         }
         setReportProgress(94, '生成重播講解同最後報告',
           '段片重播會同步講陀螺點郁，之後先係詳細報告。');
@@ -30228,11 +30291,11 @@
         autoCalibrate();
         if (state.cameraOn && !state.detecting && !state.demoRunning){
           if (hasManualLearnedFrame() && manualCalibrated){
-            setStadiumStatus('✓ 手動方格已記住，包晒成個盤＋膠蓋', 'ok');
-            startDetection();
+            setStadiumStatus('✓ 方格已就緒 — 撳「開始偵測」先倒數同錄影', 'ok');
+            syncMainBtn();
           } else {
-            setHint('<b>轉咗方向，重新自動搵盤…</b>');
-            startAutoAlign({ autoStart:true });
+            setHint('<b>轉咗方向，重新自動搵盤…（對好位後撳「開始」先錄影）</b>');
+            startAutoAlign({ autoStart:false });
           }
         }
       } else {
