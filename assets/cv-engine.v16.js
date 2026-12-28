@@ -25524,9 +25524,13 @@
   function isViewerOverlayOpen(){
     var rs = document.getElementById('resultSheet');
     var ff = document.getElementById('frameFixModal');
+    var libTab = document.getElementById('tab-library');
+    var gaugeTab = document.getElementById('tab-gauge');
     var lp = document.getElementById('libraryPanel');
     var sg = document.getElementById('spinGaugeModal');
-    return !!((rs && !rs.hidden) || (ff && !ff.hidden) || (lp && !lp.hidden) || (sg && !sg.hidden));
+    var libOpen = !!(lp && !lp.hidden && (!libTab || libTab.classList.contains('active')));
+    var gaugeOpen = !!(sg && !sg.hidden && (!gaugeTab || gaugeTab.classList.contains('active')));
+    return !!((rs && !rs.hidden) || (ff && !ff.hidden) || libOpen || gaugeOpen);
   }
   function startDetection(){
     if (!state.cameraOn || state.detecting) return;
@@ -27236,17 +27240,14 @@
       draw();
       return d;
     },
-    applyOrientLock: function(mode){
-      try { window.localStorage.setItem('isV14OrientLock', mode || 'auto'); } catch(e){}
-      if (mode === 'land90' || mode === 'land270'){
-        state.landscapeFlip = (mode === 'land270');
-        state.orientPref = 'landscape';
-      } else if (mode === 'portrait'){
-        state.landscapeFlip = false;
-        state.orientPref = 'portrait';
-      } else {
-        state.orientPref = isLandscapeViewport() ? 'landscape' : 'portrait';
-      }
+    applyOrientLock: function(){
+      try {
+        window.localStorage.removeItem('isV14OrientLock');
+      } catch(e){}
+      state.landscapeFlip = false;
+      state.forcedLandscape = false;
+      state.videoRotated = false;
+      state.orientPref = isLandscapeViewport() ? 'landscape' : 'portrait';
       try { window.localStorage.setItem('bey-orient-pref', state.orientPref); } catch(e){}
       syncOrientationLayout();
       if (!(state.detecting && detectPhase === 'tracking')){
@@ -27256,7 +27257,7 @@
       resizeCanvas();
       syncControlsHeight();
       draw();
-      return { forced: !!state.forcedLandscape, orient: effectiveOrientKey(), flip: !!state.landscapeFlip };
+      return { forced: false, orient: effectiveOrientKey(), flip: false };
     }
   };
 

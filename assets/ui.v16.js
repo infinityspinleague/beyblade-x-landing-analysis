@@ -160,31 +160,41 @@
     }
   }
 
-  function getOrientLock() {
-    try { return window.localStorage.getItem('isV14OrientLock') || 'auto'; } catch (e) { return 'auto'; }
+  function arrowForRailDeg(d) {
+    var n = ((Math.round(d / 90) * 90) % 360 + 360) % 360;
+    return n === 90 ? '→' : n === 180 ? '↓' : n === 270 ? '←' : '↑';
+  }
+  function getCurRailDeg() {
+    return (window.__v13Api && window.__v13Api.getRailRot) ? window.__v13Api.getRailRot() : 0;
   }
   function syncRotateBtn() {
     var b = $('v14RotateBtn');
     if (!b) return;
-    var lock = getOrientLock();
-    var isLand = lock === 'land90' || lock === 'land270' || (lock === 'auto' && window.innerWidth > window.innerHeight);
-    b.classList.toggle('active', lock === 'land90' || lock === 'land270');
-    b.textContent = isLand ? '⟳ 轉直' : '⟳ 轉橫';
-    b.setAttribute('aria-label', isLand ? '轉為直向' : '轉為橫向');
+    var deg = getCurRailDeg();
+    var snap = ((Math.round(deg / 90) * 90) % 360 + 360) % 360;
+    b.classList.toggle('active', snap !== 0);
+    b.textContent = '⟳ ' + arrowForRailDeg(snap);
+    b.setAttribute('aria-label', '轉動軌道方向，目前 ' + snap + ' 度');
   }
   function cycleOrientLock() {
-    haptic(12);
-    var cur = getOrientLock();
-    var currentlyLand = cur === 'land90' || cur === 'land270' || (cur === 'auto' && window.innerWidth > window.innerHeight);
-    var next = currentlyLand ? 'portrait' : 'land90';
-    if (window.__v13Api && window.__v13Api.applyOrientLock) {
-      window.__v13Api.applyOrientLock(next);
-    } else {
-      try { window.localStorage.setItem('isV14OrientLock', next); } catch (e) {}
+    haptic(10);
+    var cur = getCurRailDeg();
+    var snap = ((Math.round(cur / 90) * 90) % 360 + 360) % 360;
+    var next = (snap + 90) % 360;
+    if (window.__v13Api && window.__v13Api.setRailRot) {
+      window.__v13Api.setRailRot(next);
     }
+    var valEl = $('v15RailRotVal');
+    var fOut = $('v15RailFineOut');
+    var fRng = $('v15RailFineRange');
+    if (valEl) valEl.textContent = next + '° ' + arrowForRailDeg(next);
+    if (fOut) fOut.textContent = '0°';
+    if (fRng) fRng.value = '0';
+    document.querySelectorAll('[data-rail-rot]').forEach(function (btn) {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-rail-rot')) === next);
+    });
     syncRotateBtn();
-    syncCameraChrome();
-    showToast(next === 'land90' ? '已轉橫向' : '已轉直向', 1500);
+    showToast('軌道方向：' + arrowForRailDeg(next) + ' ' + next + '°', 1300);
   }
 
   /* ---- Wire Bridges from cv-engine.js / cloud.js ---- */
