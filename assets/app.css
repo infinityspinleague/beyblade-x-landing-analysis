@@ -2022,5 +2022,175 @@ button {
   color: var(--text-2);
 }
 
+/* v14: Top bar left cluster + rotate chip */
+.cam-top-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.cam-top-left .live-pill { max-width: 100%; }
+.cam-top-left .icon-chip { flex-shrink: 0; font-size: 20px; font-weight: 700; line-height: 1; padding-bottom: 2px; }
+.cam-top-chips { flex-shrink: 0; }
+.rotate-chip { padding: 0 9px; font-size: 11px; }
+.rotate-chip.active {
+  border-color: rgba(255, 138, 31, 0.72);
+  background: rgba(255, 138, 31, 0.22);
+  color: #FFD2A0;
+}
+
+/* v14: Auto Immersive Full-Screen Camera (hides bottom tab bar while camera is live!) */
+body.cam-immersive .tabbar {
+  transform: translateY(105%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.22s var(--ease), opacity 0.2s var(--ease);
+}
+body.cam-immersive #tab-camera {
+  bottom: 0;
+}
+body.cam-immersive .cam-dock {
+  padding-bottom: max(18px, var(--safe-b));
+}
+
+/* v14: Real working forced-landscape rotation (90° / 270°) for locked iPhones */
+.stage-card.forced-landscape {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100dvh !important;
+  height: 100vw !important;
+  z-index: 40 !important;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+  background: #000;
+}
+.stage-card.forced-landscape.flip {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.stage-card.forced-landscape .cam-dock {
+  left: auto;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 106px;
+  padding: 14px max(12px, var(--safe-t));
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+  justify-content: center;
+}
+.stage-card.forced-landscape .cam-dock-row {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  gap: 12px;
+}
+.stage-card.forced-landscape .dock-side.left,
+.stage-card.forced-landscape .dock-side.right {
+  justify-content: center;
+}
+.stage-card.forced-landscape .shutter-btn { width: 66px; height: 66px; }
+.stage-card.forced-landscape .cam-topbar {
+  top: 10px;
+  left: 14px;
+  right: 112px;
+}
+.stage-card.forced-landscape .first-tip {
+  top: 50px;
+}
+.stage-card.forced-landscape .rec-badge {
+  bottom: 14px;
+}
+.stage-card.forced-landscape .align-drawer {
+  left: 14px;
+  right: 118px;
+  bottom: 12px;
+}
+.stage-card.forced-landscape .burst-row {
+  left: 14px;
+  right: 118px;
+  bottom: 12px;
+  justify-content: flex-start;
+}
+.stage-card.forced-landscape .hud {
+  top: 48px;
+  left: 14px;
+  right: 118px;
+  font-size: 11px;
+  max-width: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-card.forced-landscape .demo-badge {
+  top: 72px;
+  left: 14px;
+  transform: none;
+}
+.stage-card.forced-landscape .cam-idle-hero {
+  padding: 58px 118px 16px 16px;
+  gap: 8px;
+}
+.stage-card.forced-landscape .cam-idle-ring { width: 62px; height: 62px; }
+.stage-card.forced-landscape .cam-idle-ring svg { width: 26px; height: 26px; }
+.stage-card.forced-landscape .cam-idle-hero h2 { font-size: 18px; }
+
+/* Clean non-overlapping hud & demoBadge in portrait */
+.hud {
+  left: 12px !important;
+  right: 12px;
+  top: calc(48px + var(--safe-t)) !important;
+  font-size: 11px !important;
+  line-height: 1.35;
+  background: rgba(0, 0, 0, 0.52);
+  padding: 4px 10px;
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  width: fit-content;
+  max-width: calc(100% - 24px);
+}
+.hud:empty { display: none; }
+.demo-badge {
+  top: calc(96px + var(--safe-t)) !important;
+  left: 12px !important;
+  transform: none !important;
+}
+
+/* Rotate toast cleanly when stage is forced landscape */
+body.cam-immersive .app-toast {
+  top: auto;
+  bottom: max(18px, var(--safe-b));
+  left: 50%;
+}
+
+.rec-badge { bottom: 156px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rec-badge { left: 14px; transform: none; bottom: 12px; }
+  .burst-row { left: 14px; right: 118px; bottom: 44px; justify-content: flex-start; }
+  .hud { top: 48px !important; right: 118px; }
+  .demo-badge { top: 76px !important; }
+}
+.stage-card.forced-landscape .rec-badge {
+  left: 14px;
+  transform: none;
+  bottom: 14px;
+}
+.stage-card.forced-landscape .burst-row {
+  bottom: 46px;
+}
+/* Button itself already displays active rotation lock; avoid unrotated toast overlapping shutter */
+body.forced-landscape .app-toast {
+  display: none !important;
+}
+
+/* Extra-clean narrow portrait topbar (<= 410px, prevents ANY overlap) */
+@media (max-width: 410px) and (orientation: portrait) {
+  .cam-topbar { gap: 5px; left: 8px; right: 8px; }
+  .live-pill { height: 32px; padding: 0 9px; font-size: 11px; }
+  .mode-chip { height: 32px; padding: 0 8px; font-size: 11px; }
+  .icon-chip { width: 32px; height: 32px; }
+  .cam-top-chips { gap: 4px; }
+}
+
 /* Keep legacy hidden helper table clean */
 .compat-sink { display: none !important; }

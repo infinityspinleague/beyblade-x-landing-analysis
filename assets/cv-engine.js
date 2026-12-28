@@ -6361,7 +6361,9 @@
     cameraOn:false, stream:null,
     mode:'calibrate', dualMode:true, expectedCount:2, plan:'free', trackLength:'eight',
     detecting:false, demoRunning:false,
-    orientPref: savedOrient === 'portrait' ? 'portrait' : 'landscape',
+    orientPref: savedOrient === 'portrait' ? 'portrait'
+      : savedOrient === 'landscape' ? 'landscape'
+      : ((window.innerWidth || 393) > (window.innerHeight || 700) ? 'landscape' : 'portrait'),
     forcedLandscape:false, landscapeFlip:savedFlip, videoRotated:false,
     zoom:1, zoomMax:3, zoomMode:'digital',
     /* OUTER layer: calibration frame corners (stage fractions,
@@ -8581,13 +8583,27 @@
       return true;
     return false;
   }
+  function v14OrientLock(){
+    try { return window.localStorage.getItem('isV14OrientLock') || 'auto'; } catch(e){ return 'auto'; }
+  }
   function shouldForceLandscape(){
-    /* v11: Never apply fake CSS rotate(90deg). Follow real phone orientation
-       so Capture, Report, FrameFix and Cloud stay consistent & HD video stays crisp. */
-    return false;
+    /* v14: Manual rotation lock (land90 / land270) rotates stageCard cleanly
+       when the phone is held portrait (e.g. iOS orientation lock ON). */
+    if (reportSheetOpen()) return false;
+    var lock = v14OrientLock();
+    if (lock !== 'land90' && lock !== 'land270') return false;
+    state.landscapeFlip = (lock === 'land270');
+    if (isLandscapeViewport()) return false;
+    var camTab = document.getElementById('tab-camera');
+    if (camTab && !camTab.classList.contains('active')) return false;
+    if (typeof uploadPanel !== 'undefined' && uploadPanel && !uploadPanel.hidden) return false;
+    return true;
   }
   function isEffectiveLandscape(){
     return !!state.forcedLandscape || isLandscapeViewport();
+  }
+  function effectiveOrientKey(){
+    return isEffectiveLandscape() ? 'landscape' : 'portrait';
   }
   function isCompactLandscape(){
     return isEffectiveLandscape() &&
@@ -9068,14 +9084,33 @@
      the first time an orientation is seen (or explicit ring
      reset). After that the ring is independent. */
   function railStageFromCorners(){
+    var s = stageSize();
+    var sw = Math.max(1, s.w || window.innerWidth || 393);
+    var sh = Math.max(1, s.h || window.innerHeight || 700);
     var xs = state.corners.map(function(c){ return c.x; });
     var ys = state.corners.map(function(c){ return c.y; });
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
     var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var cx = (minX + maxX) / 2;
+    var cy = (minY + maxY) / 2;
+    var rxPx = Math.max(24, (maxX - minX) * sw * 0.46);
+    var ryPx = Math.max(24, (maxY - minY) * sh * 0.46);
+    var maxRyPx = rxPx * 0.96;
+    var minRyPx = rxPx * 0.62;
+    if (ryPx > maxRyPx) ryPx = maxRyPx;
+    if (ryPx < minRyPx) rxPx = Math.min(rxPx, ryPx / 0.62);
     return clampRailStage({
-      cx:(minX + maxX) / 2, cy:(minY + maxY) / 2,
-      rx:Math.max(0.08, (maxX - minX) / 2),
-      ry:Math.max(0.08, (maxY - minY) / 2) });
+      cx: cx, cy: cy,
+      rx: Math.max(0.08, rxPx / sw),
+      ry: Math.max(0.08, ryPx / sh)
+    });
+  }
+  function isRailAspectDistorted(r){
+    if (!r || !isFinite(r.rx) || !isFinite(r.ry) || r.rx <= 0 || r.ry <= 0) return true;
+    var s = stageSize();
+    if (!s.w || !s.h) return false;
+    var ratio = (r.ry * s.h) / Math.max(1, r.rx * s.w);
+    return ratio > 1.18 || ratio < 0.48;
   }
   function catEarPx(){ return toPx(CAT_EAR_N); }
   function syncCatEarFromRail(){
@@ -11076,18 +11111,6 @@
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-      var label = '◎ 自動搵盤中…';
-      ctx.font = '900 15px "Noto Sans TC", sans-serif';
-      var tw = ctx.measureText(label).width + 22;
-      var lx = clamp(s.w / 2 - tw / 2, 8, Math.max(8, s.w - tw - 8));
-      ctx.fillStyle = 'rgba(6,70,38,.92)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(lx, 12, tw, 30, 15);
-      else ctx.rect(lx, 12, tw, 30);
-      ctx.fill();
-      ctx.fillStyle = '#D9FFE4';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, lx + tw / 2, 27.5);
     }
     if (tapping){
       var pts = tapCornerPts.map(function(q){
@@ -12484,8 +12507,8 @@
        the orange square and the green rail ring inside it are
        unmistakable before the camera even opens. Auto-align then
        snaps it onto the real stadium; dragging still overrides. */
-    var baseCx = 0.5;
-    var baseCy = compactLand || deskLand ? 0.50 : 0.42;
+    var baseCx = (compactLand || deskLand) ? 0.45 : 0.5;
+    var baseCy = (compactLand || deskLand) ? 0.55 : 0.46;
     /* Diagnostic pack: even the shrunk preset (60% wide, 76% tall
        in compact landscape) sat bigger than the real stadium.
        Preset shrunk again (~52% wide, ~64% tall compact) so the
@@ -12499,8 +12522,9 @@
        BX-10 actually looks) so the top corners do not include
        tray/floor outside the rim. Drag out only if the real
        stadium fills more of the frame. */
-    var baseRx = compactLand ? 0.405 : deskLand ? 0.40 : 0.45;
-    var baseRy = compactLand ? 0.43 : deskLand ? 0.42 : 0.23;
+    var baseRx = compactLand ? 0.36 : deskLand ? 0.36 : 0.42;
+    var baseRy = compactLand ? 0.35 : deskLand ? 0.35
+      : Math.min(0.32, (baseRx * Math.max(1, s.w) * 0.88) / Math.max(1, s.h));
     var cx = 0.5 + (baseCx - 0.5) * state.zoom;
     var cy = 0.5 + (baseCy - 0.5) * state.zoom;
     var rx = baseRx * state.zoom;
@@ -12511,16 +12535,16 @@
       { x:cx+rx, y:cy+ry }, { x:cx-rx, y:cy+ry }
     ];
     /* Rail ring: only placed when this orientation has none yet
-       (remembered ring, migrated ring, or preset placement).
-       Re-running autoCalibrate — camera open, frame reset, view
-       reset — never moves an already-placed ring. */
-    if (state.railStageOrient !== state.orientPref){
+       (or when an inherited ring is stretched wildly out of aspect). */
+    var orientKey = effectiveOrientKey();
+    if (state.railStageOrient !== orientKey || (!manualLock().rail && isRailAspectDistorted(state.railStage))){
       var presetRail = learnedRailStageForOrient() ||
         migrateOldRail() || railStageFromCorners();
       if (!manualLock().rail &&
-          (presetRail.rx < 0.30 || presetRail.ry < 0.30))
+          (isRailAspectDistorted(presetRail) || presetRail.rx < 0.25))
         presetRail = railStageFromCorners();
       setRailStage(presetRail);
+      state.railStageOrient = orientKey;
     }
     state.catEarConfirmed = false;
     state.catEarConfidence = null; state.catEarSource = null;
@@ -27152,8 +27176,12 @@
   window.__v13Api = {
     getState: function(){
       return {
-        camActive: !!state.camActive,
+        camActive: !!state.cameraOn,
+        cameraOn: !!state.cameraOn,
+        forcedLandscape: !!state.forcedLandscape,
+        orientPref: state.orientPref || 'portrait',
         detecting: !!state.detecting,
+        demoRunning: !!state.demoRunning,
         recording: !!(recorder && recorder.state !== 'inactive'),
         libCount: videoLibrary ? videoLibrary.length : 0,
         libMax: LIB_MAX || 5,
@@ -27168,7 +27196,33 @@
     openUploadPanel: function(){ if (typeof openUploadPanel === 'function') openUploadPanel(); },
     closeLibrary: function(){ if (typeof closeLibrary === 'function') closeLibrary(); },
     closeUploadPanel: function(){ if (typeof closeUploadPanel === 'function') closeUploadPanel(); },
-    refreshLibrary: function(){ if (typeof renderLibrary === 'function') renderLibrary(); }
+    refreshLibrary: function(){ if (typeof renderLibrary === 'function') renderLibrary(); },
+    stopCamera: function(){
+      if (typeof stopDetection === 'function' && state.detecting) stopDetection(false);
+      if (typeof stopCamera === 'function') stopCamera();
+    },
+    applyOrientLock: function(mode){
+      try { window.localStorage.setItem('isV14OrientLock', mode || 'auto'); } catch(e){}
+      if (mode === 'land90' || mode === 'land270'){
+        state.landscapeFlip = (mode === 'land270');
+        state.orientPref = 'landscape';
+      } else if (mode === 'portrait'){
+        state.landscapeFlip = false;
+        state.orientPref = 'portrait';
+      } else {
+        state.orientPref = isLandscapeViewport() ? 'landscape' : 'portrait';
+      }
+      try { window.localStorage.setItem('bey-orient-pref', state.orientPref); } catch(e){}
+      syncOrientationLayout();
+      if (!(state.detecting && detectPhase === 'tracking')){
+        manualCalibrated = false;
+        autoCalibrate();
+      }
+      resizeCanvas();
+      syncControlsHeight();
+      draw();
+      return { forced: !!state.forcedLandscape, orient: effectiveOrientKey(), flip: !!state.landscapeFlip };
+    }
   };
 
   setCardHidden(true);

@@ -1,18 +1,13 @@
-/* InfinitySpin — PWA Service Worker (v13 modular)
- * Strategy:
- * - Navigation / HTML: Network-first (fast updates), fallback to cache offline.
- * - Same-origin static assets (CSS/JS/icons/manifest): Cache-first with background refresh.
- * - Never intercepts non-GET, blob:, or cross-origin requests.
- */
-const CACHE_NAME = 'infinityspin-pwa-v13';
+/* InfinitySpin — PWA Service Worker (v14 modular + manual rotate/immersive) */
+const CACHE_NAME = 'infinityspin-pwa-v14';
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './assets/app.css?v=13',
-  './assets/cv-engine.js?v=13',
-  './assets/gauge.js?v=13',
-  './assets/cloud.js?v=13',
-  './assets/ui.js?v=13',
+  './assets/app.css?v=14',
+  './assets/cv-engine.js?v=14',
+  './assets/gauge.js?v=14',
+  './assets/cloud.js?v=14',
+  './assets/ui.js?v=14',
   './manifest.json',
   './privacy.html',
   './terms.html',

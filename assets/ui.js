@@ -104,11 +104,13 @@
 
     var camActive = false;
     var detecting = false;
+    var demoRunning = false;
     var recording = false;
     if (window.__v13Api && window.__v13Api.getState) {
       var st = window.__v13Api.getState();
       camActive = !!st.camActive;
       detecting = !!st.detecting;
+      demoRunning = !!st.demoRunning;
       recording = !!st.recording;
       updateStorageUi(st.libCount, st.libMax);
     }
@@ -116,12 +118,21 @@
     var vid = $('cam');
     if (!camActive && vid && vid.srcObject && vid.videoWidth > 0) camActive = true;
 
-    var isIdle = !(camActive || detecting);
+    var isIdle = !(camActive || detecting || demoRunning);
+    var forcedLand = !!(window.__v13Api && window.__v13Api.getState && window.__v13Api.getState().forcedLandscape);
     var stageEl = $('stage');
     if (stageEl) stageEl.classList.toggle('cam-is-idle', isIdle);
     if (hero) hero.hidden = !isIdle;
     var rb = $('recBadge');
     if (rb) rb.hidden = isIdle;
+    var tip = $('firstVisitTip');
+    if (tip && !isIdle) tip.hidden = true;
+
+    var immersive = (!isIdle || forcedLand) && activeTab === 'camera';
+    document.body.classList.toggle('cam-immersive', immersive);
+    var exitBtn = $('v14ExitCamBtn');
+    if (exitBtn) exitBtn.hidden = !immersive;
+    syncRotateBtn();
 
     if (shutter && core) {
       shutter.classList.toggle('cam-ready', camActive && !detecting && !recording);
@@ -147,6 +158,35 @@
     if (mainBtn && mainBtn.textContent && !camActive && /停止/.test(mainBtn.textContent)) {
       shutter && shutter.classList.add('recording');
     }
+  }
+
+  function getOrientLock() {
+    try { return window.localStorage.getItem('isV14OrientLock') || 'auto'; } catch (e) { return 'auto'; }
+  }
+  function syncRotateBtn() {
+    var b = $('v14RotateBtn');
+    if (!b) return;
+    var lock = getOrientLock();
+    var isLand = lock === 'land90' || lock === 'land270' || (lock === 'auto' && window.innerWidth > window.innerHeight);
+    b.classList.toggle('active', lock !== 'auto');
+    if (lock === 'land90') b.textContent = '⟳ 橫90°';
+    else if (lock === 'land270') b.textContent = '⟳ 橫270°';
+    else if (lock === 'portrait') b.textContent = '⟳ 直鎖';
+    else b.textContent = isLand ? '⟳ 橫' : '⟳ 直';
+  }
+  function cycleOrientLock() {
+    haptic(12);
+    var cur = getOrientLock();
+    var next = cur === 'land90' ? 'land270' : (cur === 'land270' ? 'portrait' : 'land90');
+    if (window.__v13Api && window.__v13Api.applyOrientLock) {
+      window.__v13Api.applyOrientLock(next);
+    } else {
+      try { window.localStorage.setItem('isV14OrientLock', next); } catch (e) {}
+    }
+    syncRotateBtn();
+    syncCameraChrome();
+    var msg = next === 'land90' ? '已鎖定橫向 90°' : (next === 'land270' ? '已鎖定橫向 270°' : '已鎖定直向');
+    showToast(msg, 1800);
   }
 
   /* ---- Wire Bridges from cv-engine.js / cloud.js ---- */
@@ -247,6 +287,23 @@
         }, 30);
       });
     }
+
+    // Manual rotate lock (直 0° -> 橫 90° -> 橫 270°)
+    var rotBtn = $('v14RotateBtn');
+    if (rotBtn) rotBtn.addEventListener('click', cycleOrientLock);
+
+    // Exit immersive full-screen camera mode
+    var exitBtn = $('v14ExitCamBtn');
+    if (exitBtn) exitBtn.addEventListener('click', function () {
+      haptic(10);
+      if (window.__v13Api) {
+        if (window.__v13Api.stopCamera) window.__v13Api.stopCamera();
+        if (window.__v13Api.applyOrientLock) window.__v13Api.applyOrientLock('auto');
+      }
+      document.body.classList.remove('cam-immersive');
+      setAlignDrawer(false);
+      setTimeout(syncCameraChrome, 100);
+    });
 
     // First-visit 1-line tip
     var tip = $('firstVisitTip');

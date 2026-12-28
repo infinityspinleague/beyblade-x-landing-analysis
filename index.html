@@ -45,9 +45,13 @@
 
         <!-- Minimal Top Pill Bar -->
         <div class="cam-topbar">
-          <span class="live-pill" id="statusPill"><span class="dot"></span><span id="statusText">待機 · 未開鏡頭</span></span>
+          <div class="cam-top-left">
+            <button type="button" class="icon-chip" id="v14ExitCamBtn" hidden title="退出全畫面" aria-label="退出全畫面">‹</button>
+            <span class="live-pill" id="statusPill"><span class="dot"></span><span id="statusText">待機 · 未開鏡頭</span></span>
+          </div>
           <div class="cam-top-chips">
             <button type="button" class="mode-chip active" id="dualToggleBtn" aria-pressed="true">雙隻 A+B</button>
+            <button type="button" class="mode-chip rotate-chip" id="v14RotateBtn" title="手動轉向（直 0° / 橫 90° / 橫 270°）" aria-label="手動轉向">⟳ 直</button>
             <button type="button" class="icon-chip" id="v13DemoBtn" title="睇示範" aria-label="睇示範">▶</button>
           </div>
         </div>
@@ -628,9 +632,9 @@
   <span id="statStall"></span><span id="statDrop"></span>
 </div>
 
-<script src="./assets/cv-engine.js?v=13"></script>
-<script src="./assets/gauge.js?v=13"></script>
-<script src="./assets/cloud.js?v=13"></script>
-<script src="./assets/ui.js?v=13"></script>
+<script src="./assets/cv-engine.js?v=14"></script>
+<script src="./assets/gauge.js?v=14"></script>
+<script src="./assets/cloud.js?v=14"></script>
+<script src="./assets/ui.js?v=14"></script>
 </body>
 </html>
