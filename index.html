@@ -4302,6 +4302,7 @@
       <button type="button" class="btn" id="ffPrevBtn">◀ 上一格</button>
       <button type="button" class="btn" id="ffPlayBtn">▶ 播</button>
       <button type="button" class="btn" id="ffNextBtn">下一格 ▶</button>
+      <button type="button" class="btn" id="ffJumpLandBtn">◎ 跳去落點</button>
       <button type="button" class="btn" id="ffStepBtn">步距：1/30s (33ms)</button>
     </div>
     <div class="ff-stats">
@@ -12089,6 +12090,7 @@
       if (recordTimer){ clearTimeout(recordTimer); recordTimer = null; }
       lastVideoBlob = new Blob(recordChunks,
         { type:type.split(';')[0] });
+      recordChunks = []; /* v11: immediately release raw chunk arrays from Safari RAM */
       lastVideoName = stampName('bey-recording',
         type.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
       diagEvent('recording-ready',
@@ -12156,13 +12158,20 @@
     recordWasArmedIdle = false; lastRecordStats = null;
     recorder.start(250);
     if (!recordUsingRaw) drawRecordFrame();
+    var warned60s = false;
     (function armRecordCap(){
       recordTimer = setTimeout(function(){
         if (!recorder) return;
-        if (recorder.state === 'paused' ||
-            recordActiveMs() < RECORD_MAX_MS){ armRecordCap(); return; }
+        var actMs = recordActiveMs();
+        if (!warned60s && actMs >= 60000){
+          warned60s = true;
+          var rt = document.getElementById('recText');
+          if (rt) rt.textContent = '⚠ 已錄逾 60 秒，建議停錄避免 Safari 超載重置';
+          setLearnStatus('⚠ 已錄影超過 60 秒：建議先停錄出報告，避免 iPhone Safari 記憶體爆滿重置。');
+        }
+        if (recorder.state === 'paused' || actMs < RECORD_MAX_MS){ armRecordCap(); return; }
         diagEvent('recording-max-3min', ''); stopRecording(true);
-      }, 15000);
+      }, 10000);
     })();
     diagEvent('recording-start', (mime || 'default') + ' · ' +
       (recordUsingRaw ? 'RAW ' : 'COMP ') +
@@ -12908,10 +12917,9 @@
     return false;
   }
   function shouldForceLandscape(){
-    return !isLandscapeViewport() &&
-      Math.min(window.innerWidth, window.innerHeight) <= 620 &&
-      ((state.orientPref === 'landscape' && !uprightPanelOpen()) ||
-       (reportSheetOpen() && reportOrientPref === 'landscape'));
+    /* v11: Never apply fake CSS rotate(90deg). Follow real phone orientation
+       so Capture, Report, FrameFix and Cloud stay consistent & HD video stays crisp. */
+    return false;
   }
   function isEffectiveLandscape(){
     return !!state.forcedLandscape || isLandscapeViewport();
@@ -14085,7 +14093,7 @@
        stays crisp) cuts overlay fill 44%; shed tiers step to
        1.35/1.2/1.05. Camera-off schematic/report keeps DPR 2. */
     var dpr = Math.min(window.devicePixelRatio || 1,
-      state.cameraOn ? (lowPowerTier3 ? 2 : lowPowerTier2 ? 2.5 : 3) : 3);
+      state.cameraOn ? (lowPowerTier3 ? 1.25 : lowPowerTier2 ? 1.5 : 2) : 2);
     overlay.width = Math.round(s.w * dpr);
     overlay.height = Math.round(s.h * dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -15046,7 +15054,7 @@
     if (!geometryCtx || document.hidden) return;
     var st = stageSize();
     if (!st.w || !st.h) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 3); /* full Retina crisp vector lines & teeth */
+    var dpr = Math.min(window.devicePixelRatio || 1, 2); /* v11: 2x crisp & Safari-safe VRAM */
     var pw = Math.round(st.w * dpr), ph = Math.round(st.h * dpr);
     var resized = geometryCanvas.width !== pw ||
       geometryCanvas.height !== ph;
@@ -19394,6 +19402,7 @@
     if (reportHideTimer){ clearTimeout(reportHideTimer);
       reportHideTimer = null; }
     reportShownAt = performance.now();
+    window.__lastReportLandingT = (r && isFinite(r.contactT)) ? r.contactT : ((r && isFinite(r.landingT)) ? r.landingT : 0);
     lastReportRecs = recs;
     resultSheet.hidden = false;
     resultSheet.scrollTop = 0;
@@ -24174,8 +24183,8 @@
              postCap.frames[0].t < cut) postCap.frames.shift();
     } else {
       var bytesPerFrame = Math.max(1, PW * PH * 2);
-      var maxSegFrames = Math.max(180, Math.min(1700,
-        Math.floor((90 * 1048576) / bytesPerFrame)));
+      var maxSegFrames = Math.max(120, Math.min(720,
+        Math.floor((30 * 1048576) / bytesPerFrame)));
       if (postCap.frames.length > maxSegFrames){
         postCap.frames = postCap.frames.filter(function(_, i){
           return i % 2 === 0; });
@@ -26377,7 +26386,7 @@
     return '<div class="post-replay" id="postReplayBox">' +
       '<div class="pr-stage" id="postReplayStage">' +
       '<span class="pr-hd-badge' + (useHd ? '' : ' fallback') + '" id="postQualityBadge">' +
-      (useHd ? '● HD 原片重播（3× Retina）' : (recBusy ? '⏳ HD 原片封裝中…' : '● 實拍格 480p')) + '</span>' +
+      (useHd ? '● HD 原片重播（2× 清晰）' : (recBusy ? '⏳ HD 原片封裝中…' : '● 實拍格 480p')) + '</span>' +
       '<div class="pr-speed-pill" id="postSpeedPill" hidden><b id="postSpeedVal">0.0</b><small id="postSpeedUnit">KM/H 估算</small></div>' +
       (useHd
         ? '<video id="postHdVideo" playsinline webkit-playsinline muted preload="auto"' + posterAttr + ' src="' + hdUrl + '" aria-label="HD 高清原片重播"></video>' +
@@ -26388,7 +26397,7 @@
       '</div>' +
       '<div class="pr-controls">' +
       '<button type="button" class="play-btn" id="postPlayBtn">▶ 播</button>' +
-      (useHd ? '<button type="button" class="step-btn" id="postPrevBtn" aria-label="退一格">◀</button><button type="button" class="step-btn" id="postNextBtn" aria-label="進一格">▶</button>' : '') +
+      (useHd ? '<button type="button" class="step-btn" id="postPrevBtn" aria-label="退一格">◀</button><button type="button" class="step-btn" id="postNextBtn" aria-label="進一格">▶</button><button type="button" class="step-btn" id="postJumpLandBtn" aria-label="跳去落點">◎ 落點</button>' : '') +
       '<button type="button" class="ov-btn active" id="postOverlayBtn" aria-pressed="true">標記：開</button>' +
       '<button type="button" class="post-fix-btn" id="postFixBtn">⌖ 改落點</button>' +
       (useHd ? '<button type="button" class="step-btn" id="postFsBtn" aria-label="全螢幕">⛶ 全螢幕</button>' : '') +
@@ -26425,7 +26434,7 @@
     var w = canvas.clientWidth || 320;
     var aspect = geom.stageW / Math.max(geom.stageH, 1);
     var h = Math.round(w / aspect);
-    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * dpr)){
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -26696,7 +26705,7 @@
     var hv = document.getElementById('postHdVideo');
     if (!ov || !hv) return;
     var w = hv.clientWidth || 320, h = hv.clientHeight || 200;
-    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
     if (ov.width !== pw || ov.height !== ph){
       ov.width = pw;
@@ -26806,15 +26815,12 @@
       var doInitialReady = function(){
         if (hv.videoWidth > 0 && hv.videoHeight > 0){
           var bdg = document.getElementById('postQualityBadge');
-          if (bdg && !fellBackToSeg) bdg.textContent = '● HD ' + hv.videoWidth + '×' + hv.videoHeight + '（3× Retina）';
+          if (bdg && !fellBackToSeg) bdg.textContent = '● HD ' + hv.videoWidth + '×' + hv.videoHeight + '（2× 清晰）';
         }
         if (didInitialSeek) return;
         didInitialSeek = true;
-        var lt = recs[0] && isFinite(recs[0].contactT) ? recs[0].contactT
-          : (recs[0] && isFinite(recs[0].landingT) ? recs[0].landingT : 0);
-        var target = Math.max(0.05, lt - 0.5);
-        if (isFinite(hv.duration) && hv.duration > 0.2) target = Math.min(target, Math.max(0.05, hv.duration - 0.1));
-        try { hv.currentTime = target; } catch(e){}
+        /* v11: Always start replay from 0.00s (beginning of clip). */
+        try { hv.currentTime = 0; } catch(e){}
         syncH();
       };
       hv.addEventListener('loadeddata', doInitialReady);
@@ -26833,6 +26839,14 @@
       var prevH = document.getElementById('postPrevBtn');
       var nextH = document.getElementById('postNextBtn');
       var fsH = document.getElementById('postFsBtn');
+      var jumpH = document.getElementById('postJumpLandBtn');
+      if (jumpH) jumpH.addEventListener('click', function(){
+        var lt = recs[0] && isFinite(recs[0].contactT) ? recs[0].contactT
+          : (recs[0] && isFinite(recs[0].landingT) ? recs[0].landingT : 0);
+        hv.pause();
+        try { hv.currentTime = Math.max(0, lt - 0.35); } catch(e){}
+        syncH();
+      });
       if (prevH) prevH.addEventListener('click', function(){ hv.pause(); try { hv.currentTime = Math.max(0, (hv.currentTime || 0) - 1/30); } catch(e){} syncH(); });
       if (nextH) nextH.addEventListener('click', function(){ hv.pause(); var d = isFinite(hv.duration) ? hv.duration : 999; try { hv.currentTime = Math.min(d, (hv.currentTime || 0) + 1/30); } catch(e){} syncH(); });
       if (fsH) fsH.addEventListener('click', function(){
@@ -27215,7 +27229,7 @@
     if (!canvas || !up.corners) return;
     var w = canvas.clientWidth || 320;
     var h = canvas.clientHeight || Math.round(w * 9 / 16);
-    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * dpr) ||
         canvas.height !== Math.round(h * dpr)){
       canvas.width = Math.round(w * dpr);
@@ -28595,7 +28609,7 @@
     if (!canvas) return;
     var w = canvas.clientWidth || 320;
     var h = canvas.clientHeight || Math.round(w * 9 / 16);
-    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * dpr) ||
         canvas.height !== Math.round(h * dpr)){
       canvas.width = Math.round(w * dpr);
@@ -31148,7 +31162,8 @@
     }
     ffCtx.blobUrl = url;
     var hasSeg = !!(ffCtx.segment && ffCtx.segment.frames && ffCtx.segment.frames.length);
-    ffCtx.mode = (hasSeg && (opts.preferSegment || !url)) ? 'segment' : 'video';
+    /* v11: Always prefer crisp real HD <video> when available (no blurry 480p trapezoid fallback!). */
+    ffCtx.mode = url ? 'video' : (hasSeg ? 'segment' : 'video');
     var rec0 = ffActiveRec();
     if (rec0){
       var s0 = rec0.samples && rec0.samples[0];
@@ -31169,17 +31184,8 @@
     if (state.detecting && typeof stopDetection === 'function') stopDetection(false);
     modal.hidden = false;
     vid.pause();
+    /* v11: Always open video from 0.00s (beginning). Use ◎ 落點 button to jump! */
     var targetT = 0;
-    if (isFinite(opts.initialT)){
-      targetT = Math.max(0, opts.initialT);
-    } else if (rec0){
-      var lt = (ffCtx.mode === 'segment' && rec0.postInfo && isFinite(rec0.postInfo.landingSegT))
-        ? rec0.postInfo.landingSegT
-        : (isFinite(rec0.contactT) ? rec0.contactT
-          : (rec0.postInfo && isFinite(rec0.postInfo.landingSegT) ? rec0.postInfo.landingSegT
-          : (isFinite(rec0.landingT) ? rec0.landingT : 0)));
-      targetT = Math.max(0, lt - (ffCtx.mode === 'segment' ? 0.35 : 0.5));
-    }
     if (ffCtx.mode === 'segment'){
       ffSeekTo(targetT);
       return;
@@ -32457,6 +32463,21 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
 })();
+</script>
+
+<script>
+document.addEventListener('click', function(ev){
+  if (ev.target && ev.target.id === 'ffJumpLandBtn'){
+    var v = document.getElementById('ffVideo');
+    var scrub = document.getElementById('ffScrub');
+    var r = (typeof window.__lastReportLandingT === 'number') ? window.__lastReportLandingT : 0;
+    if (v && !v.hidden && v.src){
+      v.pause();
+      try { v.currentTime = Math.max(0, r - 0.35); } catch(e){}
+      if (scrub) scrub.value = String(Math.max(0, r - 0.35));
+    }
+  }
+});
 </script>
 </body>
 </html>
