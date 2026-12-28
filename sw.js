@@ -1,13 +1,18 @@
-/* 爆旋陀螺落點分析 — PWA Service Worker
+/* InfinitySpin — PWA Service Worker (v13 modular)
  * Strategy:
- * - Navigation / HTML: Network-first (so GitHub Pages updates arrive right away), fallback to cache offline.
- * - Same-origin static assets (icons, manifest): Stale-while-revalidate / cache fallback.
+ * - Navigation / HTML: Network-first (fast updates), fallback to cache offline.
+ * - Same-origin static assets (CSS/JS/icons/manifest): Cache-first with background refresh.
  * - Never intercepts non-GET, blob:, or cross-origin requests.
  */
-const CACHE_NAME = 'infinityspin-pwa-v12';
+const CACHE_NAME = 'infinityspin-pwa-v13';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './assets/app.css?v=13',
+  './assets/cv-engine.js?v=13',
+  './assets/gauge.js?v=13',
+  './assets/cloud.js?v=13',
+  './assets/ui.js?v=13',
   './manifest.json',
   './privacy.html',
   './terms.html',
@@ -61,7 +66,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       const fetchPromise = fetch(req)
         .then((res) => {
           if (res && res.ok) {
