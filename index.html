@@ -3068,6 +3068,260 @@
     .result-sheet .btn-row.sheet-actions .btn.grow{ flex:1 1 auto !important; }
   }
   /* ============================================================
+     CLEAN COLLISION-FREE MOBILE UI v7.1 (portrait, landscape, forced-landscape)
+     - Single-row scrollable .view-tools pill strip (no overlap)
+     - Non-overlapping scrollable left dock (.controls, flex-start, no clip)
+     - Clean 2-col grid for .align-bar / .layer-seg / reset buttons (horizontal text)
+     - Hides duplicate #quickMainBtn when dock is open
+     - Places #statusPill cleanly below .view-tools (overrides centered rule)
+     - Respects iPhone notch / Dynamic Island safe areas
+     ============================================================ */
+  .view-tools{
+    top:6px !important; left:8px !important; right:8px !important;
+    max-width:none !important; z-index:12 !important;
+    flex-wrap:nowrap !important; justify-content:flex-start !important;
+    align-items:center !important;
+    overflow-x:auto !important; overflow-y:hidden !important;
+    -webkit-overflow-scrolling:touch !important; scrollbar-width:none !important;
+    touch-action:pan-x !important; gap:6px !important; padding:2px 2px 3px !important;
+  }
+  .view-tools::-webkit-scrollbar{ display:none; }
+  .view-tools button{
+    flex:0 0 auto !important; min-height:34px !important; height:34px !important;
+    padding:0 11px !important; font-size:12px !important; font-weight:800 !important;
+    line-height:1 !important; display:inline-flex !important; align-items:center !important;
+    justify-content:center !important; white-space:nowrap !important;
+    gap:4px !important; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  }
+  .view-tools #toggleCardBtn{
+    margin-left:auto !important;
+    position:sticky !important; right:-2px !important; z-index:2 !important;
+    background:#0B0F17 !important;
+    border-color:rgba(255,138,42,.85) !important;
+    color:#FFC28A !important;
+    box-shadow:-12px 0 12px 4px #05070A !important;
+  }
+  /* Keep quickMainBtn same 34px height as sibling pills so top bar never overlaps #statusPill */
+  .view-tools #quickMainBtn,
+  .stage-card.forced-landscape .view-tools #quickMainBtn{
+    height:34px !important; min-height:34px !important;
+    padding:0 14px !important; font-size:12.5px !important; line-height:1 !important;
+    box-shadow:0 4px 14px rgba(255,122,26,.38) !important;
+  }
+  /* Hide duplicate orange 開鏡頭 when the main control dock is open */
+  .stage-card:not(.card-hidden) .view-tools #quickMainBtn{ display:none !important; }
+  /* Keep status pill & stage-tools strictly below top strip (override L2428 left:50%) */
+  #statusPill,
+  .stage-card:not(.card-hidden) #statusPill,
+  .stage-pill{
+    top:48px !important; left:8px !important; right:auto !important;
+    transform:none !important; z-index:8 !important;
+    font-size:11px !important; padding:4px 9px !important; line-height:1.2 !important;
+    max-width:calc(100% - 16px) !important; white-space:nowrap !important;
+  }
+  .stage-card.card-hidden #statusPill{
+    left:8px !important; top:48px !important; transform:none !important;
+  }
+  .stage-tools{ top:46px !important; right:8px !important; z-index:9 !important; }
+  .stage-card.card-hidden .controls{ pointer-events:none !important; }
+  /* Clean dock interior layout (all orientations) using REAL DOM classes */
+  .controls .align-bar{
+    display:grid !important; grid-template-columns:1fr 1fr !important;
+    gap:5px !important; width:100% !important; min-width:0 !important;
+    padding:5px !important; box-sizing:border-box !important;
+  }
+  .controls .align-bar > .layer-seg{
+    grid-column:span 2 !important;
+    display:grid !important; grid-template-columns:1fr 1fr !important;
+    gap:4px !important; width:100% !important; min-width:0 !important;
+    padding:3px !important; box-sizing:border-box !important;
+  }
+  .controls .align-bar #resetFrameBtn,
+  .controls .align-bar #resetRailBtn{
+    grid-column:span 1 !important; flex:none !important; margin:0 !important;
+  }
+  .controls .layer-seg button,
+  .controls .align-bar button{
+    width:100% !important; min-width:0 !important; min-height:33px !important;
+    padding:4px 5px !important; font-size:11.5px !important; line-height:1.15 !important;
+    white-space:nowrap !important; writing-mode:horizontal-tb !important;
+    overflow:hidden !important; text-overflow:ellipsis !important;
+    display:inline-flex !important; align-items:center !important; justify-content:center !important;
+  }
+  .controls .stadium-status{
+    font-size:10.5px !important; line-height:1.3 !important; padding:5px 7px !important;
+    text-align:center !important;
+  }
+  .controls .hw-panel summary{
+    font-size:10.5px !important; line-height:1.3 !important; padding:7px 9px !important;
+    white-space:normal !important;
+  }
+  .controls::-webkit-scrollbar{ width:4px; }
+  .controls::-webkit-scrollbar-thumb{ background:rgba(255,138,31,.55); border-radius:4px; }
+
+  @media (orientation:landscape) and (max-height:560px){
+    .stage-card:not(.card-hidden) .view-tools{
+      left:calc(max(6px, env(safe-area-inset-left, 0px)) + 204px) !important;
+      right:max(8px, env(safe-area-inset-right, 0px)) !important;
+      top:6px !important;
+    }
+    .stage-card:not(.card-hidden) .controls{
+      position:absolute !important;
+      left:max(6px, env(safe-area-inset-left, 0px)) !important; right:auto !important;
+      top:6px !important; bottom:max(6px, env(safe-area-inset-bottom, 0px)) !important;
+      transform:none !important;
+      width:198px !important; max-height:none !important;
+      display:flex !important; flex-direction:column !important;
+      justify-content:flex-start !important; align-items:stretch !important;
+      padding:7px 7px 14px !important; gap:5px !important;
+      border-radius:16px !important;
+      overflow-y:auto !important; overflow-x:hidden !important;
+      -webkit-overflow-scrolling:touch !important;
+      overscroll-behavior:contain !important;
+      touch-action:pan-y !important;
+      z-index:11 !important;
+      background:rgba(11,15,23,.95) !important;
+      border:1px solid #2A354A !important;
+      box-sizing:border-box !important;
+    }
+    .stage-card:not(.card-hidden) .controls > *{ flex:0 0 auto !important; }
+    .stage-card:not(.card-hidden) .controls .main-btn{
+      min-height:42px !important; font-size:15px !important; padding:6px 8px !important;
+    }
+    .stage-card:not(.card-hidden) .controls .simple-row{
+      display:grid !important; grid-template-columns:1fr 1fr !important; gap:5px !important;
+      width:100% !important;
+    }
+    .stage-card:not(.card-hidden) .controls .simple-row button{
+      width:100% !important; min-width:0 !important; min-height:34px !important;
+      padding:4px 4px !important; font-size:11px !important; line-height:1.1 !important;
+      white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important;
+    }
+    .stage-card:not(.card-hidden) .controls .simple-row #uploadBtn,
+    .stage-card:not(.card-hidden) .controls .simple-row #libraryBtn,
+    .stage-card:not(.card-hidden) .controls .simple-row #pwaInstallBtn{
+      grid-column:span 2 !important; font-size:12px !important; min-height:36px !important;
+    }
+    .stage-card:not(.card-hidden) .stage-tools{
+      top:46px !important; right:max(8px, env(safe-area-inset-right, 0px)) !important;
+      max-width:calc(100% - 224px) !important;
+      flex-wrap:wrap !important; justify-content:flex-end !important;
+    }
+    .stage-card:not(.card-hidden) #statusPill,
+    .stage-card:not(.card-hidden) .stage-pill{
+      left:calc(max(6px, env(safe-area-inset-left, 0px)) + 206px) !important;
+      top:48px !important; transform:none !important;
+    }
+    .stage-card:not(.card-hidden) .hud{
+      left:calc(50% + 102px) !important; top:46px !important;
+      max-width:calc(100% - 230px) !important;
+    }
+    .stage-card.card-hidden .view-tools{
+      left:max(8px, env(safe-area-inset-left, 0px)) !important;
+      right:max(8px, env(safe-area-inset-right, 0px)) !important; top:6px !important;
+    }
+    .stage-card.card-hidden #statusPill,
+    .stage-card.card-hidden .stage-pill{
+      left:max(8px, env(safe-area-inset-left, 0px)) !important; top:48px !important;
+      transform:none !important;
+    }
+  }
+
+  /* Forced-landscape (rotated 90deg inside portrait phone): top safe-area = LEFT edge of stage */
+  .stage-card.forced-landscape:not(.card-hidden) .view-tools{
+    left:calc(max(6px, env(safe-area-inset-top, 0px)) + 204px) !important;
+    right:max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    top:6px !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .controls{
+    position:absolute !important;
+    left:max(6px, env(safe-area-inset-top, 0px)) !important; right:auto !important;
+    top:6px !important; bottom:6px !important;
+    transform:none !important;
+    width:198px !important; max-height:none !important;
+    display:flex !important; flex-direction:column !important;
+    justify-content:flex-start !important; align-items:stretch !important;
+    padding:7px 7px 16px !important; gap:5px !important;
+    border-radius:16px !important;
+    overflow-y:auto !important; overflow-x:hidden !important;
+    -webkit-overflow-scrolling:touch !important;
+    overscroll-behavior:contain !important;
+    touch-action:pan-y !important;
+    z-index:11 !important;
+    background:rgba(11,15,23,.95) !important;
+    border:1px solid #2A354A !important;
+    box-sizing:border-box !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .controls > *{ flex:0 0 auto !important; }
+  .stage-card.forced-landscape:not(.card-hidden) .controls .main-btn{
+    min-height:42px !important; font-size:15px !important; padding:6px 8px !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .controls .simple-row{
+    display:grid !important; grid-template-columns:1fr 1fr !important; gap:5px !important;
+    width:100% !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .controls .simple-row button{
+    width:100% !important; min-width:0 !important; min-height:34px !important;
+    padding:4px 4px !important; font-size:11px !important; line-height:1.1 !important;
+    white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .controls .simple-row #uploadBtn,
+  .stage-card.forced-landscape:not(.card-hidden) .controls .simple-row #libraryBtn,
+  .stage-card.forced-landscape:not(.card-hidden) .controls .simple-row #pwaInstallBtn{
+    grid-column:span 2 !important; font-size:12px !important; min-height:36px !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .stage-tools{
+    top:46px !important; right:max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    max-width:calc(100% - 224px) !important;
+    flex-wrap:wrap !important; justify-content:flex-end !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) #statusPill,
+  .stage-card.forced-landscape:not(.card-hidden) .stage-pill{
+    left:calc(max(6px, env(safe-area-inset-top, 0px)) + 206px) !important;
+    top:48px !important; transform:none !important;
+  }
+  .stage-card.forced-landscape:not(.card-hidden) .hud{
+    left:calc(50% + 102px) !important; top:46px !important;
+    max-width:calc(100% - 230px) !important;
+  }
+  .stage-card.forced-landscape.card-hidden .view-tools{
+    left:max(8px, env(safe-area-inset-top, 0px)) !important;
+    right:max(8px, env(safe-area-inset-bottom, 0px)) !important; top:6px !important;
+  }
+  .stage-card.forced-landscape.card-hidden #statusPill,
+  .stage-card.forced-landscape.card-hidden .stage-pill{
+    left:max(8px, env(safe-area-inset-top, 0px)) !important; top:48px !important;
+    transform:none !important;
+  }
+
+  @media (max-width:640px) and (orientation:portrait){
+    .stage-card:not(.card-hidden) .controls{
+      max-height:46dvh !important; overflow-y:auto !important;
+      -webkit-overflow-scrolling:touch !important; overscroll-behavior:contain !important;
+      touch-action:pan-y !important; padding:10px 10px max(14px, env(safe-area-inset-bottom, 0px)) !important;
+      gap:7px !important;
+      display:flex !important; flex-direction:column !important; justify-content:flex-start !important;
+      box-sizing:border-box !important;
+    }
+    .stage-card:not(.card-hidden) .controls .simple-row{
+      display:grid !important; grid-template-columns:1fr 1fr !important; gap:6px !important;
+    }
+    .stage-card:not(.card-hidden) .controls .simple-row button{
+      width:100% !important; min-width:0 !important; min-height:38px !important;
+      font-size:12px !important; padding:6px 6px !important;
+      white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important;
+    }
+    .stage-card:not(.card-hidden) .controls .simple-row #uploadBtn,
+    .stage-card:not(.card-hidden) .controls .simple-row #libraryBtn,
+    .stage-card:not(.card-hidden) .controls .simple-row #pwaInstallBtn{
+      grid-column:span 2 !important;
+    }
+    .stage-card:not(.card-hidden) .controls .main-btn{
+      min-height:46px !important; font-size:16px !important;
+    }
+  }
+
+  /* ============================================================
      SPORTS-CAR SPIN SPEEDOMETER DASHBOARD (#spinGaugeModal)
      Inspired by reference Analog (glowing cyan arc + needle) &
      Digital (7-segment + crisp tick ring + redline band) gauges.
@@ -3499,7 +3753,7 @@
         </div>
         <div class="stadium-status" id="stadiumStatus" aria-live="polite">開鏡頭會自動搵盤貼方格，唔使手拖</div>
         <button class="btn primary main-btn" id="mainBtn" type="button">開鏡頭</button>
-        <div class="simple-row"><button type="button" id="dualToggleBtn" aria-pressed="true" aria-label="雙隻對局開關：同時追蹤 A 同 B，撳一下切單隻">雙隻 A＋B：開</button><button type="button" id="autoStadiumBtn" aria-label="自動偵測個盤，方格自動貼盤">◎ 自動搵盤</button><button type="button" id="tapCornersBtn" aria-pressed="false" aria-label="撳四角模式：逐個撳盤四角，方格自動生成">⌖ 撳四角</button><button type="button" id="autoRecBtn" aria-pressed="true">● 錄影：開</button><button type="button" id="recQualityBtn" aria-pressed="true" aria-label="錄影畫質：高清 1080p（8Mbps）同標準 720p（6Mbps）切換">HD 1080p</button><button type="button" id="recModeBtn" aria-pressed="false" aria-label="錄影模式：合成 Overlay（預設）同純原片高清切換">合成 Overlay</button><button type="button" id="libraryBtn" aria-label="影片庫：保存同重睇過往分析嘅片同報告">🎞 影片庫</button><button type="button" id="uploadBtn" aria-label="上載影片分析：人哋俾段片嚟都分析到落點、移動方向同走勢">📤 上載影片分析</button><button type="button" id="shareBtn" hidden>分享俾助手</button><button type="button" id="pwaInstallBtn" hidden aria-label="加入主畫面：全螢幕當 App 使用">📲 加入主畫面</button></div>
+        <div class="simple-row"><button type="button" id="dualToggleBtn" aria-pressed="true" aria-label="雙隻對局開關：同時追蹤 A 同 B，撳一下切單隻">雙隻 A＋B</button><button type="button" id="autoStadiumBtn" aria-label="自動偵測個盤，方格自動貼盤">◎ 自動搵盤</button><button type="button" id="tapCornersBtn" aria-pressed="false" aria-label="撳四角模式：逐個撳盤四角，方格自動生成">⌖ 撳四角</button><button type="button" id="autoRecBtn" aria-pressed="true">● 錄影：開</button><button type="button" id="recQualityBtn" aria-pressed="true" aria-label="錄影畫質：高清 1080p（8Mbps）同標準 720p（6Mbps）切換">HD 1080p</button><button type="button" id="recModeBtn" aria-pressed="false" aria-label="錄影模式：合成 Overlay（預設）同純原片高清切換">合成 Overlay</button><button type="button" id="libraryBtn" aria-label="影片庫：保存同重睇過往分析嘅片同報告">🎞 影片庫</button><button type="button" id="uploadBtn" aria-label="上載影片分析：人哋俾段片嚟都分析到落點、移動方向同走勢">📤 上載影片分析</button><button type="button" id="shareBtn" hidden>分享俾助手</button><button type="button" id="pwaInstallBtn" hidden aria-label="加入主畫面：全螢幕當 App 使用">📲 加入主畫面</button></div>
         <details class="hw-panel" id="hwPanel">
           <summary>⚡ 全機加速 <span id="hwSummary">探測緊部機有咩可用…</span></summary>
           <div class="hw-body">
@@ -11426,9 +11680,11 @@
         gc.textAlign = 'left';
         gc.fillText(text, tx + 8, ty + 0.5);
       }
+      var _tagSafeL = (W > H && stageCard && !stageCard.classList.contains('card-hidden')) ? 210 : 8;
+      var _tagSafeT = (stageCard && !stageCard.classList.contains('card-hidden') && W > H) ? 84 : 84;
       tagR('橙色方格＝偵測範圍',
-        fitX + state.corners[0].x * fitW + 8,
-        fitY + state.corners[0].y * fitH + 16,
+        Math.max(_tagSafeL, fitX + state.corners[0].x * fitW + 8),
+        Math.max(_tagSafeT, fitY + state.corners[0].y * fitH + 16),
         'rgba(122,82,0,.94)', '#FFE9B8');
       var bwR = gc.measureText('綠色加速帶').width + 16;
       tagR('綠色加速帶',
@@ -12006,12 +12262,12 @@
     var rqBtn = document.getElementById('recQualityBtn');
     if (rqBtn){
       var is1080 = recPrefs.quality === '1080p';
-      rqBtn.textContent = is1080 ? '畫質：HD 1080p' : '畫質：標準 720p';
+      rqBtn.textContent = is1080 ? 'HD 1080p' : '720p 標準';
       rqBtn.setAttribute('aria-pressed', is1080 ? 'true' : 'false');
     }
     var rmBtn = document.getElementById('recModeBtn');
     if (rmBtn){
-      rmBtn.textContent = recPrefs.rawMode ? '錄影：純原片高清' : '錄影：合成 Overlay';
+      rmBtn.textContent = recPrefs.rawMode ? '純原片 HD' : '合成 Overlay';
       rmBtn.setAttribute('aria-pressed', recPrefs.rawMode ? 'true' : 'false');
     }
     if (shareBtn){
@@ -13935,8 +14191,8 @@
       var frameTag = railMode ? '橙色方格＝偵測範圍'
         : '▶ 橙色方格＝偵測範圍';
       var ftw = ctx.measureText(frameTag).width + 16;
-      var ftx = clamp(cornerPx[0].x + 8, 6, Math.max(6, s.w - ftw - 6));
-      var fty = clamp(cornerPx[0].y + 16, 14, s.h - 14);
+      var ftx = clamp(Math.max((stageCard && !stageCard.classList.contains('card-hidden') && s.w > s.h) ? 210 : 6, cornerPx[0].x + 8), 6, Math.max(6, s.w - ftw - 6));
+      var fty = clamp(Math.max(88, cornerPx[0].y + 16), 14, s.h - 14);
       ctx.fillStyle = railMode ? 'rgba(90,55,0,.72)' : 'rgba(122,82,0,.92)';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(ftx, fty - 11, ftw, 22, 11);
@@ -14612,8 +14868,8 @@
       ctx.fillText(text, tx + 8, ty + 0.5);
     }
     tag('橙色方格＝偵測範圍',
-      state.corners[0].x * s.w + 8,
-      state.corners[0].y * s.h + 16,
+      Math.max((stageCard && !stageCard.classList.contains('card-hidden') && s.w > s.h) ? 210 : 8, state.corners[0].x * s.w + 8),
+      Math.max(88, state.corners[0].y * s.h + 16),
       'rgba(122,82,0,.94)', '#FFE9B8');
     var beltTagW = ctx.measureText('綠色加速帶').width + 16;
     tag('綠色加速帶',
@@ -14778,10 +15034,16 @@
       g.fillText(text, tx + 9, ty + 0.5);
       return w;
     }
-    tagG('橙色方格＝偵測範圍',
-      clamp(corners[0].x, 0, 1) * st.w + 10,
-      clamp(corners[0].y, 0, 1) * st.h + 18,
-      'rgba(122,55,0,.96)', '#FFE9B8');
+    var _dockOpenG = stageCard && !stageCard.classList.contains('card-hidden');
+    var _isLandG = (_dockOpenG && (stageCard.classList.contains('forced-landscape') || st.w > st.h));
+    var _tagGX = _isLandG ? Math.max(210, clamp(corners[0].x, 0, 1) * st.w + 10) : clamp(corners[0].x, 0, 1) * st.w + 10;
+    var _tagGY = Math.max(88, clamp(corners[0].y, 0, 1) * st.h + 18);
+    if (_dockOpenG && _isLandG){
+      /* Place bottom-right inside orange frame so top-left stays clean for #statusPill & cat-ear label */
+      _tagGX = Math.max(210, clamp(corners[2].x, 0, 1) * st.w - 156);
+      _tagGY = Math.min(st.h - 26, Math.max(88, clamp(corners[2].y, 0, 1) * st.h - 22));
+    }
+    tagG('橙色方格＝偵測範圍', _tagGX, _tagGY, 'rgba(122,55,0,.96)', '#FFE9B8');
     var beltW = g.measureText('綠色加速帶').width + 18;
     tagG('綠色加速帶',
       rcx * st.w - beltW / 2,
@@ -15252,7 +15514,7 @@
       btn.disabled = !!locked;
     });
     if (dualToggleBtn){
-      dualToggleBtn.textContent = dual ? '雙隻 A＋B：開' : '單隻追蹤';
+      dualToggleBtn.textContent = dual ? '雙隻 A＋B' : '單隻模式';
       dualToggleBtn.setAttribute('aria-pressed', dual ? 'true' : 'false');
       dualToggleBtn.classList.toggle('dual-on', dual);
       dualToggleBtn.disabled = !!locked;
