@@ -1079,7 +1079,7 @@
     padding-bottom:max(14px, env(safe-area-inset-bottom, 0px));
   }
   .upload-panel h2{ margin:0 40px 4px 0; font-size:17px; font-weight:900; color:#fff; }
-  .upload-panel p{ margin:0 0 10px; font-size:13px; line-height:1.65; color:#B9CBDD; }
+  .upload-panel p{ margin:0 0 10px; padding-right:44px; font-size:13px; line-height:1.65; color:#B9CBDD; }
   .upload-panel p b{ color:#FFD95E; }
   .up-preview{ position:relative; margin:0 auto 10px; background:#000;
     border-radius:12px; overflow:hidden;
@@ -1467,7 +1467,7 @@
   .post-replay h3 small{ font-weight:500; color:#9DB4C8; font-size:11.5px; }
   .post-replay .pr-stage{ position:relative; border-radius:10px;
     overflow:hidden; background:#000; }
-  .post-replay canvas{ width:100%; display:block; background:#000; }
+  .post-replay canvas{ width:100%; max-height:62vh; object-fit:contain; display:block; background:#000; }
   .post-replay .pr-caption{ position:absolute; left:8px; right:8px;
     bottom:8px; background:rgba(8,26,44,.88); color:#fff;
     border-radius:10px; padding:8px 11px; font-size:14.5px;
@@ -3033,7 +3033,8 @@
     color:#FFE094; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;
   }
   @media (max-height:460px){
-    .post-replay video#postHdVideo{ max-height:42vh; }
+    .post-replay video#postHdVideo, .post-replay canvas#postReplayCanvas{ max-height:50vh !important; object-fit:contain !important; }
+    .result-sheet{ position:fixed !important; z-index:48 !important; inset:4px 6px !important; width:auto !important; max-width:none !important; height:auto !important; max-height:none !important; transform:none !important; margin:0 !important; }
     .result-sheet .result-head{ padding:8px 50px 8px 12px !important; }
     .rclose-x{ width:34px !important; height:34px !important; min-height:34px !important; top:7px !important; right:8px !important; }
     .result-sheet .btn-row.sheet-actions{
@@ -3228,10 +3229,10 @@
           <div class="countdown-num" id="countdownNum">3</div>
           <div class="countdown-sub" id="countdownSub">手可以入盤瞄準 — GO SHOOT 先發射，之前唔計落點</div>
         </div>
-        <audio id="countVoice3" src="data:,STRIPPED_FOR_AI_REVIEW" preload="auto"></audio>
-        <audio id="countVoice2" src="data:,STRIPPED_FOR_AI_REVIEW" preload="auto"></audio>
-        <audio id="countVoice1" src="data:,STRIPPED_FOR_AI_REVIEW" preload="auto"></audio>
-        <audio id="countVoiceGo" src="data:,STRIPPED_FOR_AI_REVIEW" preload="auto"></audio>
+        <audio id="countVoice3" preload="none"></audio>
+        <audio id="countVoice2" preload="none"></audio>
+        <audio id="countVoice1" preload="none"></audio>
+        <audio id="countVoiceGo" preload="none"></audio>
         <div class="debug-panel" id="debugPanel" hidden aria-live="off"></div>
         <div class="learn-panel" id="learnPanel" hidden role="dialog" aria-label="學習模式">
           <button class="learn-close" id="learnCloseBtn" type="button" aria-label="關閉學習模式">×</button>
@@ -3356,7 +3357,7 @@
             <input type="range" id="uploadStartRange" min="0" max="10" step="0.1" value="0" aria-label="分析開始秒數">
             <span id="uploadStartLabel">0.0 秒</span>
             <label for="uploadEndRange">分析到</label>
-            <input type="range" id="uploadEndRange" min="0" max="10" step="0.1" value="10" aria-label="分析結束秒數">
+            <input type="range" id="uploadEndRange" min="0" max="30" step="0.1" value="30" aria-label="分析結束秒數">
             <span id="uploadEndLabel">尾</span>
           </div>
           <div class="up-row">
@@ -15561,7 +15562,18 @@
   function playCountVoice(step){
     if (!countVoiceOn) return false;
     var el = countVoiceEls[step];
-    if (!el) return false;
+    var elSrc = el ? (el.getAttribute('src') || '') : '';
+    /* Built-in Web Audio chime when voice clips are absent/stripped */
+    if (!el || !elSrc || elSrc.indexOf('STRIPPED') >= 0){
+      if (step === 3){
+        countBeep(1046, 140);
+        setTimeout(function(){ if (countVoiceOn) countBeep(1397, 300); }, 110);
+      } else {
+        var freqs = [660, 740, 880];
+        countBeep(freqs[step] || 740, 150);
+      }
+      return true;
+    }
     try {
       countVoiceEls.forEach(function(other){
         if (other && other !== el){
@@ -15574,9 +15586,6 @@
       countVoiceActiveEl = el;
       var p = el.play();
       if (p && p.catch) p.catch(function(err){
-        /* Refused (autoplay policy / load failure): beep the
-           step instead so the cue is never silent. AbortError
-           means a newer step superseded this clip — no beep. */
         if (err && (err.name === 'NotAllowedError' ||
             err.name === 'NotSupportedError'))
           countBeep(step === 3 ? 1320 : 880,
@@ -23676,12 +23685,17 @@
       var cut = now / 1000 - 3.2;
       while (postCap.frames.length &&
              postCap.frames[0].t < cut) postCap.frames.shift();
-    } else if (postCap.frames.length > 1700){
-      postCap.frames = postCap.frames.filter(function(_, i){
-        return i % 2 === 0; });
-      postCap.decim *= 2;
-      diagEvent('post-segment-decimated',
-        postCap.frames.length + ' frames kept');
+    } else {
+      var bytesPerFrame = Math.max(1, PW * PH * 2);
+      var maxSegFrames = Math.max(180, Math.min(1700,
+        Math.floor((90 * 1048576) / bytesPerFrame)));
+      if (postCap.frames.length > maxSegFrames){
+        postCap.frames = postCap.frames.filter(function(_, i){
+          return i % 2 === 0; });
+        postCap.decim *= 2;
+        diagEvent('post-segment-decimated',
+          postCap.frames.length + ' frames kept (cap ' + maxSegFrames + ')');
+      }
     }
   }
   function unlockPostCapture(){
@@ -24588,6 +24602,18 @@
      landing head is untouched. Outer coords. */
   function postTrimLaunchHead(path, frameCands, prior){
     if (!path || path.length < 12) return path;
+    /* Skip leading launcher/sleeve hand-sweep sightings before first clean contact */
+    if (frameCands && !(prior && prior.points && prior.points.length >= 4)){
+      var hSkip = 0, ht0 = path[0].t;
+      while (hSkip < path.length - 12 && path[hSkip].t - ht0 < 2.2){
+        var hnd = path[hSkip], hfc = frameCands[hnd.fi];
+        var hr = Math.hypot(hnd.nx, hnd.ny);
+        var hBad = (postHandMass(hfc) && (hnd.est || hnd.frag || (hnd.frac || 0) > 0.022 || hr > 0.85));
+        if (!hBad) break;
+        hSkip++;
+      }
+      if (hSkip > 0) path = path.slice(hSkip);
+    }
     var t0 = path[0].t, breakI = -1;
     for (var i = 0; i < path.length - 1; i++){
       if (path[i].t - t0 > 3.4) break;
@@ -25388,10 +25414,47 @@
               return a.ps.landingSegT - b.ps.landingSegT; });
             if (!built.length || built[0].ps.duration < 1.2 ||
                 built[0].ps.measuredFrac < 0.4) return null;
-            if (built.length > 1 &&
-                (built[1].ps.duration < 1.2 ||
-                 built[1].ps.measuredFrac < 0.4))
-              built = built.slice(0, 1);
+            if (built.length > 1){
+              var bKeep = built[1].ps.duration >= 1.2 && built[1].ps.measuredFrac >= 0.4;
+              if (bKeep && !priorAtFor(1)){
+                /* Auto dual/single independence check: reject phantom B
+                   caused by splitting 1 bey, cast shadows, or launcher echoes. */
+                var aMap = {}, bMeas = 0, simul = 0;
+                var seps = [], dxs = [], dys = [];
+                built[0].ps.samples.forEach(function(s){
+                  if (!s.est && !s.frag) aMap[s.fi] = s;
+                });
+                built[1].ps.samples.forEach(function(s){
+                  if (s.est || s.frag) return;
+                  bMeas++;
+                  var am = aMap[s.fi];
+                  if (!am) return;
+                  var dx = s.nx - am.nx, dy = s.ny - am.ny;
+                  var d = Math.hypot(dx, dy);
+                  if (d >= 0.28){ simul++; seps.push(d); dxs.push(dx); dys.push(dy); }
+                });
+                seps.sort(function(x, y){ return x - y; });
+                var medSep = seps.length ? seps[Math.floor(seps.length / 2)] : 0;
+                var ovRatio = bMeas ? (simul / bMeas) : 0;
+                var offStd = 0;
+                if (dxs.length >= 10){
+                  var mx = dxs.reduce(function(p,q){return p+q;},0)/dxs.length;
+                  var my = dys.reduce(function(p,q){return p+q;},0)/dys.length;
+                  var vx = dxs.reduce(function(p,q){return p+(q-mx)*(q-mx);},0)/dxs.length;
+                  var vy = dys.reduce(function(p,q){return p+(q-my)*(q-my);},0)/dys.length;
+                  offStd = Math.sqrt(vx) + Math.sqrt(vy);
+                }
+                if (simul < 12 || ovRatio < 0.45 || medSep < 0.30 ||
+                    (built[1].ps.travel || 0) < 1.2 ||
+                    (dxs.length >= 10 && offStd < 0.20)){
+                  bKeep = false;
+                  diagEvent('phantom-b-suppressed',
+                    'simul=' + simul + ' ov=' + ovRatio.toFixed(2) +
+                    ' medSep=' + medSep.toFixed(2) + ' std=' + offStd.toFixed(2));
+                }
+              }
+              if (!bKeep) built = built.slice(0, 1);
+            }
             built._variant = label;
             built._quality = built.reduce(function(sum, b){
               return sum + (b.quality ? b.quality.score : 0);
@@ -26531,10 +26594,10 @@
     function pct(arr, q){
       return arr[clamp(Math.floor(q * arr.length), 0,
         arr.length - 1)]; }
-    var fit = { cx:(pct(xs, 0.002) + pct(xs, 0.998)) / 2,
-      cy:(pct(ys, 0.002) + pct(ys, 0.998)) / 2,
-      rx:Math.max(0.05, (pct(xs, 0.998) - pct(xs, 0.002)) / 2 / 0.795),
-      ry:Math.max(0.04, (pct(ys, 0.998) - pct(ys, 0.002)) / 2 / 0.795) };
+    var fit = { cx:(pct(xs, 0.015) + pct(xs, 0.985)) / 2,
+      cy:(pct(ys, 0.015) + pct(ys, 0.985)) / 2,
+      rx:Math.max(0.05, (pct(xs, 0.985) - pct(xs, 0.015)) / 2 / 0.76),
+      ry:Math.max(0.04, (pct(ys, 0.985) - pct(ys, 0.015)) / 2 / 0.76) };
     var stride = Math.max(1, Math.floor(pts.length / 900));
     var sample = [];
     for (var i = 0; i < pts.length; i += stride) sample.push(pts[i]);
@@ -26651,13 +26714,13 @@
     c.strokeStyle = 'rgba(255,138,30,.95)';
     c.lineWidth = 2.6; c.stroke();
     if (up.rail){
-      [1.0, 0.72].forEach(function(rad, ri){
+      [1.0, 0.75].forEach(function(rad, ri){
         c.beginPath();
         c.ellipse(up.rail.cx * w, up.rail.cy * h,
           Math.max(4, rad * up.rail.rx * w),
           Math.max(4, rad * up.rail.ry * h), 0, 0, Math.PI * 2);
-        c.strokeStyle = ri === 0
-          ? 'rgba(53,224,101,.95)' : 'rgba(185,255,210,.7)';
+        c.strokeStyle = ri === 1
+          ? 'rgba(53,224,101,.95)' : 'rgba(185,255,210,.45)';
         c.lineWidth = ri === 0 ? 2.6 : 1.8; c.stroke();
       });
       c.beginPath();
@@ -26808,9 +26871,12 @@
       if (upEls.uploadPreview)
         upEls.uploadPreview.style.setProperty('--up-aspect',
           String(up.vw / Math.max(up.vh, 1)));
+      var upMaxD = Math.max(up.duration, 0.1);
+      [upEls.uploadScrub, upEls.uploadStartRange, upEls.uploadEndRange].forEach(function(r){
+        if (r) r.max = upMaxD;
+      });
       upEls.uploadStartRange.value = 0;
-      upEls.uploadEndRange.value =
-        Math.min(up.duration, 90);
+      upEls.uploadEndRange.value = Math.min(up.duration, 30);
       upEls.uploadScrub.value = 0;
       uploadSyncTrim();
       upStatus('段片 ' + up.duration.toFixed(1) + ' 秒、' +
@@ -26821,10 +26887,10 @@
           setTimeout(analyseUpload, 60);
           return;
         }
-        if (up.duration > 90)
+        if (up.duration > 30)
           upStatus(upEls.uploadStatus.textContent +
-            ' 段片長過 90 秒，預設只分析頭 90 秒；' +
-            '用下面「分析由／到」揀返發射嗰段會準啲。', true);
+            ' 段片長過 30 秒，預設先分析頭 30 秒；' +
+            '用下面「分析由／到」可以拉到你想測嗰局。', true);
       });
     };
     v.onerror = function(){
@@ -28244,10 +28310,13 @@
       spinSec:c.spin, measuredFrac:c.frac };
   });
   function allLibraryEntries(){
-    /* Own clips first (newest at top): a just-saved recording
-       must be the first card, not buried under the 5 seeded
-       analysed clips. */
-    return videoLibrary.concat(seededEntries);
+    /* Filter out placeholder seeded entries whose media was stripped */
+    var validSeeded = seededEntries.filter(function(e){
+      return e && e.thumb && e.blobUrl &&
+        String(e.thumb).indexOf('STRIPPED') < 0 &&
+        String(e.blobUrl).indexOf('STRIPPED') < 0;
+    });
+    return videoLibrary.concat(validSeeded);
   }
   function drawSeedMap(canvas, clip, tNow){
     var ctx = canvas.getContext('2d');
@@ -31171,9 +31240,9 @@
     }).join('');
   }
 
-  function addLaunchEntry(sp, source){
+  function addLaunchEntry(sp, source, skipSave){
     sp = Math.round(Number(sp));
-    if (!isFinite(sp) || sp <= 0 || sp > 35000) return;
+    if (!isFinite(sp) || sp < 100 || sp > 35000) return;
     var rec = (typeof window.__beyLastReportRec === 'function' ? window.__beyLastReportRec() : null);
     var entry = {
       at: Date.now(),
@@ -31184,9 +31253,8 @@
       accel: rec && rec.telemetry && typeof rec.telemetry.outerAccelCount === 'number' && isFinite(rec.telemetry.outerAccelCount) ? rec.telemetry.outerAccelCount : null
     };
     st.log.unshift(entry);
-    if (source !== 'demo') saveLog();
-    renderLogAndStats();
-    animateTo(sp);
+    if (source !== 'demo' && !skipSave) saveLog();
+    if (!skipSave){ renderLogAndStats(); animateTo(sp); }
   }
 
   /* ============================================================
@@ -31255,23 +31323,58 @@
     }
   }
 
+  function ingestBleChunk(chunk){
+    if (!chunk || !chunk.length) return { status:'empty' };
+    var tag = chunk[0];
+    if (tag === 0xA0 && chunk.length >= 17){
+      var p0 = decodeBx09Payload(chunk);
+      if (p0.header){
+        var h = p0.header;
+        setBleStatus(h.attached ? '已上膛・準備發射' : '已連接 BEYBLADE_TOOL01', h.attached ? 'ready' : 'ok', h.batteryPct);
+        var shouldSync = (st.lastCounter !== null && h.counter > st.lastCounter);
+        st.lastCounter = h.counter;
+        if (shouldSync){
+          if (p0.launches.length){
+            addLaunchEntry(p0.launches[p0.launches.length - 1], 'ble');
+          } else if (st.bleWrite){
+            st.rxBuf = [];
+            st.bleWrite.writeValueWithoutResponse(new Uint8Array([0x74])).catch(function(){});
+          }
+          return { status:'header-sync', counter:h.counter };
+        }
+        return { status:'header', counter:h.counter };
+      }
+    }
+    /* Reassemble fragmented 17-byte BLE MTU pages b0..b7 (136 bytes total) */
+    if (tag >= 0xB0 && tag <= 0xB7 && chunk.length < 136){
+      if (tag === 0xB0) st.rxBuf = [];
+      for (var bi = 0; bi < chunk.length; bi++) st.rxBuf.push(chunk[bi]);
+      if (tag < 0xB7 && st.rxBuf.length < 136){
+        return { status:'buffering', bytes:st.rxBuf.length };
+      }
+      var assembled = new Uint8Array(st.rxBuf);
+      st.rxBuf = [];
+      chunk = assembled;
+    }
+    var parsed = decodeBx09Payload(chunk);
+    if (parsed.checksumValid === false){
+      setBleStatus('BLE 校驗錯誤，已略過', 'warn');
+      return { status:'bad-checksum' };
+    }
+    if (parsed.launches.length){
+      var batch = parsed.launches.slice(-50);
+      batch.forEach(function(sp){ addLaunchEntry(sp, 'ble', true); });
+      saveLog();
+      renderLogAndStats();
+      animateTo(batch[batch.length - 1]);
+      return { status:'synced', count:batch.length, checksumValid:parsed.checksumValid };
+    }
+    return { status:'noop' };
+  }
   function handleBleNotify(ev){
     var dv = ev.target && ev.target.value;
     if (!dv) return;
-    var chunk = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-    var parsed = decodeBx09Payload(chunk);
-    if (parsed.header){
-      var h = parsed.header;
-      setBleStatus(h.attached ? '已上膛・準備發射' : '已連接 BEYBLADE_TOOL01', h.attached ? 'ready' : 'ok', h.batteryPct);
-      if (st.lastCounter !== null && h.counter > st.lastCounter && parsed.launches.length){
-        addLaunchEntry(parsed.launches[parsed.launches.length - 1], 'ble');
-      }
-      st.lastCounter = h.counter;
-    } else if (parsed.launches.length){
-      parsed.launches.slice(-50).forEach(function(sp){
-        addLaunchEntry(sp, 'ble');
-      });
-    }
+    ingestBleChunk(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));
   }
 
   function connectBx09(){
@@ -31333,6 +31436,9 @@
   function openGauge(){
     var modal = document.getElementById('spinGaugeModal');
     if (!modal) return;
+    if (typeof stopDetection === 'function' && typeof state !== 'undefined' && state && state.detecting){
+      try { stopDetection(false); } catch(e){}
+    }
     st.open = true;
     modal.hidden = false;
     loadLog();
@@ -31398,6 +31504,7 @@
     open: openGauge,
     close: closeGauge,
     decodeBx09Payload: decodeBx09Payload,
+    ingestBleChunk: ingestBleChunk,
     addLaunchEntry: addLaunchEntry,
     animateTo: animateTo,
     setMode: function(m){
