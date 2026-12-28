@@ -4,7 +4,7 @@
  * - Same-origin static assets (icons, manifest): Stale-while-revalidate / cache fallback.
  * - Never intercepts non-GET, blob:, or cross-origin requests.
  */
-const CACHE_NAME = 'infinityspin-pwa-v9';
+const CACHE_NAME = 'infinityspin-pwa-v10';
 const PRECACHE_URLS = [
   './',
   './index.html',
