@@ -19292,7 +19292,14 @@
         r.classification.displayLabel) || r.modeLabel || '—';
     var conf = r.classification && r.classification.confidence;
     var confCls = conf === '高' ? '' : conf === '中' ? ' mid' : ' low';
-    var estPct = Math.round((r.estFrac || 0) * 100);
+    var _realEstFrac = (r.samples && r.samples.length >= 2)
+      ? (r.samples.filter(function(sp){ return !!sp.est; }).length / r.samples.length)
+      : (r.estFrac || 0);
+    r.estFrac = _realEstFrac;
+    if (r.postInfo && isFinite(r.postInfo.measuredFrac)){
+      r.postInfo.measuredFrac = Math.min(r.postInfo.measuredFrac, 1 - _realEstFrac);
+    }
+    var estPct = Math.round(_realEstFrac * 100);
     var qualityPct = clamp(100 - estPct, 0, 100);
     var spinSec = r.spin ? r.spin.spinSec : null;
     function tile(icon, value, label, wide){
@@ -19524,9 +19531,7 @@
         if (!r.origLanding) r.origLanding = origPt;
         r.nx = pt.nx; r.ny = pt.ny;
         if (r.samples && r.samples.length){
-          r.samples[0].nx = pt.nx; r.samples[0].ny = pt.ny;
-          r.samples[0].landSource = 'user-corrected';
-          r.samples[0].landEst = false;
+          smoothCorrectedHead(r.samples, pt);
         }
         if (r.dataPoints && r.dataPoints.length){
           r.dataPoints[0].nx = pt.nx; r.dataPoints[0].ny = pt.ny;
@@ -29121,9 +29126,43 @@
      graded; a clean-looking card still lists what could not
      be verified from stored data alone.
      ============================================================ */
+  function smoothCorrectedHead(samples, newPt){
+    if (!samples || !samples.length || !newPt) return;
+    samples[0].nx = newPt.nx; samples[0].ny = newPt.ny;
+    if (isFinite(newPt.ox) && isFinite(newPt.oy)){
+      samples[0].ox = newPt.ox; samples[0].oy = newPt.oy;
+    }
+    samples[0].landSource = 'user-corrected';
+    samples[0].landEst = false;
+    /* Blend leading estimated frames up to first real measured anchor within 0.6s
+       so manual landing correction never creates a fake 17 u/s teleport spike. */
+    var t0 = samples[0].t || 0, anchorIdx = -1;
+    for (var i = 1; i < samples.length && (samples[i].t - t0) <= 0.65; i++){
+      if (!samples[i].est){ anchorIdx = i; break; }
+    }
+    if (anchorIdx === -1){
+      /* Also collapse immediate est[1] if it sits at the old wrong AI landing spot */
+      for (var k = 1; k < samples.length && samples[k].est && (samples[k].t - t0) <= 0.45; k++){
+        anchorIdx = k + 1;
+      }
+      if (anchorIdx >= samples.length) anchorIdx = -1;
+    }
+    if (anchorIdx > 1){
+      var endS = samples[anchorIdx], span = Math.max(1e-3, endS.t - t0);
+      for (var j = 1; j < anchorIdx; j++){
+        var frac = (samples[j].t - t0) / span;
+        samples[j].nx = newPt.nx + (endS.nx - newPt.nx) * frac;
+        samples[j].ny = newPt.ny + (endS.ny - newPt.ny) * frac;
+        if (isFinite(newPt.ox) && isFinite(endS.ox)){
+          samples[j].ox = newPt.ox + (endS.ox - newPt.ox) * frac;
+          samples[j].oy = newPt.oy + (endS.oy - newPt.oy) * frac;
+        }
+      }
+    }
+  }
   function auditSamples(samples){
     var out = { n:0, estFrac:0, jumps:0, maxStepSpeed:0,
-      frozenHeadSec:0, gaps:0, maxGap:0 };
+      dashFastSteps:0, frozenHeadSec:0, gaps:0, maxGap:0 };
     if (!samples || samples.length < 2) return out;
     out.n = samples.length;
     var est = 0;
@@ -29132,11 +29171,26 @@
       if (i > 0){
         var a = samples[i - 1], b = samples[i];
         var dt = b.t - a.t;
-        var dist = Math.hypot(b.nx - a.nx, b.ny - a.ny);
+        var dx = b.nx - a.nx, dy = b.ny - a.ny;
+        var dist = Math.hypot(dx, dy);
+        var spd = dt > 0 ? dist / dt : 0;
         if (dt > 0.12){ out.gaps++; out.maxGap = Math.max(out.maxGap, dt); }
-        if (dt > 0 && dist / dt > 4.5) out.jumps++;
-        if (dt > 0) out.maxStepSpeed =
-          Math.max(out.maxStepSpeed, dist / dt);
+        if (spd > 4.5){
+          /* v12: Distinguish smooth real Xtreme Dash arcs from genuine teleport spikes. */
+          var isSmoothArc = false;
+          if (i >= 2 && spd <= 9.5){
+            var p = samples[i - 2];
+            var pdx = a.nx - p.nx, pdy = a.ny - p.ny;
+            var pLen = Math.hypot(pdx, pdy);
+            if (pLen > 0.01 && dist > 0.01){
+              var cosAng = (dx * pdx + dy * pdy) / (dist * pLen);
+              if (cosAng >= 0.30) isSmoothArc = true;
+            }
+          }
+          if (isSmoothArc) out.dashFastSteps++;
+          else out.jumps++;
+        }
+        if (dt > 0) out.maxStepSpeed = Math.max(out.maxStepSpeed, spd);
       }
     }
     out.estFrac = est / samples.length;
@@ -29218,10 +29272,12 @@
           ' 秒位置凍結喺落點（入盤前投影收埋咗）：重播標記而家會插值移動同標估算，唔再黐住舊位先跳。');
       if (a.jumps >= 3)
         add('高', tag + '軌跡有 ' + a.jumps +
-          ' 步不合理跳躍（>4.5 盤面單位／秒，最高 ' +
-          a.maxStepSpeed.toFixed(1) + '）：疑似重捉跳位／捉錯反光影，嗰啲段嘅速度同加速次數要打折。');
+          ' 步不合理跳躍（瞬移／折返 >4.5 單位／秒，最高 ' +
+          a.maxStepSpeed.toFixed(1) + '）：疑似重捉跳位／捉錯反光影。');
       else if (a.jumps > 0)
-        add('中', tag + '軌跡有 ' + a.jumps + ' 步跳躍，嗰一刻位置唔可信。');
+        add('中', tag + '軌跡有 ' + a.jumps + ' 步真跳躍（瞬移／折返），嗰一刻位置唔可信。');
+      if (a.dashFastSteps > 0)
+        add('低', tag + '偵測到 ' + a.dashFastSteps + ' 格高速順滑加速弧（Xtreme Dash，已排除誤報跳躍）。');
       if (pi && pi.measuredFrac !== undefined &&
           pi.measuredFrac - (1 - a.estFrac) > 0.08)
         add('高', tag + '報告聲稱實測 ' +
@@ -31342,10 +31398,7 @@
         rec.landingEst = false;
         rec.userCorrected = true;
         if (rec.samples && rec.samples.length){
-          rec.samples[0].nx = pt.nx; rec.samples[0].ny = pt.ny;
-          rec.samples[0].ox = pt.ox; rec.samples[0].oy = pt.oy;
-          rec.samples[0].landSource = 'user-corrected';
-          rec.samples[0].landEst = false;
+          smoothCorrectedHead(rec.samples, pt);
         }
         if (rec.dataPoints && rec.dataPoints.length){
           rec.dataPoints[0].nx = pt.nx; rec.dataPoints[0].ny = pt.ny;
