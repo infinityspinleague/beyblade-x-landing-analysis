@@ -1,15 +1,13 @@
-/* InfinitySpin — PWA Service Worker (v17)
- * Network-first for HTML, CSS, and JS so iPhone updates ALWAYS land immediately.
+/* 爆旋陀螺落點分析 — PWA Service Worker (restored to v12 ef68c10, cache bumped past v17)
+ * Strategy:
+ * - Navigation / HTML: Network-first (so GitHub Pages updates arrive right away), fallback to cache offline.
+ * - Same-origin static assets (icons, manifest): Stale-while-revalidate / cache fallback.
+ * - Never intercepts non-GET, blob:, or cross-origin requests.
  */
-const CACHE_NAME = 'infinityspin-pwa-v17';
+const CACHE_NAME = 'infinityspin-pwa-v18-v12restore';
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './assets/app.v17.css',
-  './assets/cv-engine.v17.js',
-  './assets/gauge.v17.js',
-  './assets/cloud.v17.js',
-  './assets/ui.v17.js',
   './manifest.json',
   './privacy.html',
   './terms.html',
@@ -46,22 +44,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const isCode = req.mode === 'navigate' ||
-    /\.(html|css|js)$/i.test(url.pathname) ||
-    url.pathname.endsWith('/');
-
-  if (isCode) {
+  const isNav = req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
+  if (isNav) {
     event.respondWith(
-      fetch(req, { cache: 'no-store' })
+      fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            const key = req.mode === 'navigate' ? './index.html' : req;
-            caches.open(CACHE_NAME).then((cache) => cache.put(key, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
     );
     return;
   }
