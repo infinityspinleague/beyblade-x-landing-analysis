@@ -3561,6 +3561,51 @@
     box-shadow:0 12px 32px rgba(0,0,0,.6); font-size:12.5px; font-weight:800;
   }
   .cloud-toast[hidden]{ display:none !important; }
+  /* ---- InfinitySpin v19 Esports UI Polish ---- */
+  .view-tools{
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .view-tools button{
+    border-radius: 999px;
+    font-weight: 800;
+    letter-spacing: .01em;
+    transition: transform .12s ease, background .15s ease, border-color .15s ease;
+  }
+  .view-tools button:active{ transform: scale(.96); }
+  .result-sheet{
+    background: linear-gradient(180deg, rgba(11,18,30,.98), rgba(7,12,22,.99));
+    border-top: 1px solid rgba(255,140,40,.28);
+  }
+  .result-sheet .rscore{
+    background: linear-gradient(135deg, rgba(255,138,30,.22), rgba(255,90,20,.08));
+    border: 1px solid rgba(255,146,52,.45);
+    border-radius: 16px;
+    padding: 8px 14px;
+    box-shadow: 0 6px 20px rgba(255,122,24,.14);
+  }
+  .result-sheet .rsec{
+    background: rgba(18,28,44,.76);
+    border: 1px solid rgba(148,184,228,.16);
+    border-radius: 16px;
+  }
+  .result-sheet .ricon{
+    background: rgba(12,20,34,.82);
+    border: 1px solid rgba(148,184,228,.16);
+    border-radius: 12px;
+  }
+  .bx09-report-pill{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:3px 9px; border-radius:999px;
+    background: rgba(0,224,255,.14); border:1px solid rgba(0,224,255,.45);
+    color:#7DF3FF; font-size:11.5px; font-weight:800;
+  }
+  .oob-report-pill{
+    display:inline-flex; align-items:center; gap:4px;
+    padding:3px 9px; border-radius:999px;
+    background: rgba(255,79,109,.18); border:1px solid rgba(255,95,125,.5);
+    color:#FFB3C1; font-size:11.5px; font-weight:800;
+  }
 </style>
 </head>
 <body>
@@ -3595,6 +3640,7 @@
           <button type="button" id="undoGeometryBtn" disabled aria-label="復原上一步大細／位置調整">↩ 上一步</button>
           <button type="button" id="landingBtn" class="toggle-on" aria-pressed="true" aria-label="即時落點：陀螺脫離發射器第一下掂盤嘅大約位置即時標示，未脫離唔計，撳嚟開關">◎ 落點：開</button>
           <button type="button" id="trailBtn" class="toggle-on" aria-pressed="true" aria-label="追蹤軌跡：顯示陀螺行過嘅軌跡線，撳嚟開關">〰 軌跡：開</button>
+          <button type="button" id="countdownToggleBtn" class="toggle-on" aria-pressed="true" aria-label="3-2-1 倒數開關（開：3-2-1 倒數先發射；關：即刻開始）">⏱ 倒數：3-2-1</button>
           <button type="button" id="countVoiceBtn" class="toggle-on" aria-pressed="true" aria-label="倒數女聲：Three、Two、One、Go Shoot 有音調跟畫面倒數一齊嗌，撳嚟開關">🔊 倒數聲：開</button>
           <button type="button" id="quickMainBtn" aria-label="開鏡頭">開鏡頭</button>
           <button type="button" id="toggleCardBtn" aria-expanded="true" aria-label="收埋控制卡，睇全畫面">收埋卡仔</button>
@@ -11076,8 +11122,13 @@
       var fw = Math.max.apply(null, fxs) - Math.min.apply(null, fxs);
       var fh = Math.max.apply(null, fys) - Math.min.apply(null, fys);
       var land = state.orientPref === 'landscape';
-      if (fw < (land ? 0.62 : 0.70) || fh < (land ? 0.58 : 0.34))
+      if (fw < (land ? 0.36 : 0.52) || fh < (land ? 0.45 : 0.24))
         return false;
+      var sChk = stageSize();
+      if (sChk.w && sChk.h){
+        var qRatio = (fh * sChk.h) / Math.max(1, fw * sChk.w);
+        if (qRatio > 1.25 || qRatio < 0.50) return false;
+      }
     }
     if (Math.abs((f.zoom || 1) - state.zoom) > 0.01) return false;
     var s = stageSize(), aspect = s.w / Math.max(s.h, 1);
@@ -11105,16 +11156,13 @@
       }
     })();
     /* Rail ring: restored from its own remembered stage geometry
-       (or migrated once from the old outer-coords ring). The outer
-       shrink above does not move or resize it. */
-    if (state.railStageOrient !== state.orientPref){
+       (or migrated once from the old outer-coords ring). Heal
+       any aspect-distorted legacy ring automatically. */
+    if (state.railStageOrient !== state.orientPref || isRailAspectDistorted(state.railStage)){
       var savedRailStage = learnedRailStageForOrient() ||
         migrateOldRail() || railStageFromCorners();
-      /* Same for a shrunk auto rail ring: re-place it full-size
-         inside the square so the acceleration belt is visible.
-         A hand-placed ring is never resized. */
-      if (!manualLock().rail &&
-          (savedRailStage.rx < 0.30 || savedRailStage.ry < 0.30))
+      if (isRailAspectDistorted(savedRailStage) || (!manualLock().rail &&
+          (savedRailStage.rx < 0.14 || savedRailStage.ry < 0.12)))
         savedRailStage = railStageFromCorners();
       setRailStage(savedRailStage);
     }
@@ -12015,7 +12063,7 @@
     } else {
       var s = stageSize();
       var srcMax = Math.max(video.videoWidth || 0, video.videoHeight || 0);
-      var longEdge = recPrefs.quality === '1080p' ? (srcMax >= 2560 ? 2560 : 1920) : 1280;
+      var longEdge = recPrefs.quality === '1080p' ? 1920 : 1280;
       var scale = longEdge / Math.max(s.w, s.h, 1);
       recordCanvas.width = Math.max(2, Math.round(s.w * scale / 2) * 2);
       recordCanvas.height = Math.max(2, Math.round(s.h * scale / 2) * 2);
@@ -13403,14 +13451,44 @@
      the first time an orientation is seen (or explicit ring
      reset). After that the ring is independent. */
   function railStageFromCorners(){
+    var s = stageSize();
+    var sw = Math.max(1, s.w || window.innerWidth || 393);
+    var sh = Math.max(1, s.h || window.innerHeight || 700);
     var xs = state.corners.map(function(c){ return c.x; });
     var ys = state.corners.map(function(c){ return c.y; });
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
     var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    var rxPx = Math.max(24, (maxX - minX) * sw * 0.46);
+    var ryPx = Math.max(24, (maxY - minY) * sh * 0.46);
+    if (ryPx > rxPx * 0.96) ryPx = rxPx * 0.96;
+    if (ryPx < rxPx * 0.64) rxPx = Math.min(rxPx, ryPx / 0.64);
     return clampRailStage({
-      cx:(minX + maxX) / 2, cy:(minY + maxY) / 2,
-      rx:Math.max(0.08, (maxX - minX) / 2),
-      ry:Math.max(0.08, (maxY - minY) / 2) });
+      cx: cx, cy: cy,
+      rx: Math.max(0.08, rxPx / sw),
+      ry: Math.max(0.08, ryPx / sh)
+    });
+  }
+  function isRailAspectDistorted(r){
+    if (!r || !isFinite(r.rx) || !isFinite(r.ry) || r.rx <= 0 || r.ry <= 0) return true;
+    var s = stageSize();
+    if (!s.w || !s.h) return false;
+    var ratio = (r.ry * s.h) / Math.max(1, r.rx * s.w);
+    return ratio > 1.15 || ratio < 0.52;
+  }
+  function squareFromCatEarAndRail(r){
+    var rr = clampRailStage(r || state.railStage);
+    var halfBot = clamp(rr.rx * 1.15, 0.14, 0.48);
+    var halfTop = clamp(halfBot * 0.90, 0.12, 0.46);
+    var topY = clamp(rr.cy - rr.ry * 1.12, 0.02, 0.90);
+    var botY = clamp(rr.cy + rr.ry * 1.18, 0.10, 0.98);
+    var cx = clamp(rr.cx, 0.10, 0.90);
+    return [
+      { x: clamp(cx - halfTop, 0.015, 0.985), y: topY },
+      { x: clamp(cx + halfTop, 0.015, 0.985), y: topY },
+      { x: clamp(cx + halfBot, 0.015, 0.985), y: botY },
+      { x: clamp(cx - halfBot, 0.015, 0.985), y: botY }
+    ];
   }
   function catEarPx(){ return toPx(CAT_EAR_N); }
   function syncCatEarFromRail(){
@@ -15753,7 +15831,7 @@
     });
     if (win.length < 10 ||
         win[win.length - 1].t - win[0].t < 500)
-      return cameraMoving || hw.gyroMoving;
+      return cameraMoving;
     var sumM = 0, sumB = 0, hi = 0, qHi = 0, borderHi = 0;
     win.forEach(function(h){
       sumM += h.m; sumB += h.b;
@@ -15767,14 +15845,10 @@
     var shareQHi = qHi / win.length;
     var shareBorder = borderHi / win.length;
     if (!cameraMoving){
-      /* Real camera pan/shake shifts the stadium RIM BORDER edges
-         uniformly; 1-2 fast Xtreme-Dashing beys orbit inside the
-         bowl and may visit 3-4 interior quadrants over 800ms without
-         moving the outer border. */
-      var globalPan = shareBorder >= 0.45 || meanM > 0.14;
-      if (globalPan && ((meanM > 0.026 && shareHi >= 0.55) ||
-          (meanM > 0.015 && meanB > 0.35 && shareHi >= 0.55) ||
-          meanM > 0.14)){
+      var globalPan = shareBorder >= 0.72 || meanM > 0.28;
+      if (globalPan && ((meanM > 0.055 && shareHi >= 0.70) ||
+          (meanM > 0.035 && meanB > 0.50 && shareHi >= 0.70) ||
+          meanM > 0.28)){
         cameraMoving = true;
         cameraMotionSince = now;
         diagEvent('camera-motion-start',
@@ -15782,19 +15856,16 @@
           ' meanBase ' + meanB.toFixed(3) +
           ' qShare ' + shareQHi.toFixed(2) +
           ' bShare ' + shareBorder.toFixed(2));
-        setHint('<b>鏡頭移動中，唔起軌。</b>成個畫面郁緊嗰陣偵測唔準——' +
-          '停定手機、盤放返入橙色方格，畫面定落嚟會自動繼續校準／等發射，唔使撳掣。');
+        setHint('<b>鏡頭移動中。</b>稍停一下——2.5 秒後會自動繼續追蹤。');
       }
-    } else if (meanM < 0.012 || (shareBorder < 0.25 && meanM < 0.06)){
+    } else if (meanM < 0.045 || (shareBorder < 0.45 && meanM < 0.14) || (now - cameraMotionSince) > 2500){
       cameraMoving = false;
       cameraMotionEndedAt = now;
       diagEvent('camera-motion-end',
         ((now - cameraMotionSince) / 1000).toFixed(1) + 's');
       setHint('<b>鏡頭定返。</b>自動繼續：校準空盤／等陀螺入盤，發射就得。');
     }
-    /* Gyro corroborates instantly; scene analysis is the backstop
-       when motion permission was denied. Either one freezes spawn. */
-    return cameraMoving || hw.gyroMoving;
+    return cameraMoving;
   }
   /* Pre-spawn sighting buffer (50th landing): bey-sized moving
      clusters seen while armed, kept ~2.5 s. If spawn confirms
@@ -16083,7 +16154,29 @@
       countdownEl.hidden = true; countdownHideTimer = null;
     }
   }
+  var countdownEnabled = (function(){
+    try { return window.localStorage.getItem('isCountdownOn') !== '0'; } catch(e){ return true; }
+  })();
+  var countdownToggleBtn = document.getElementById('countdownToggleBtn');
+  function syncCountdownToggleBtn(){
+    if (!countdownToggleBtn) return;
+    countdownToggleBtn.textContent = countdownEnabled ? '⏱ 倒數：3-2-1' : '⏱ 倒數：關';
+    countdownToggleBtn.setAttribute('aria-pressed', countdownEnabled ? 'true' : 'false');
+    countdownToggleBtn.classList.toggle('toggle-on', countdownEnabled);
+  }
+  if (countdownToggleBtn){
+    countdownToggleBtn.addEventListener('click', function(){
+      countdownEnabled = !countdownEnabled;
+      try { window.localStorage.setItem('isCountdownOn', countdownEnabled ? '1' : '0'); } catch(e){}
+      syncCountdownToggleBtn();
+    });
+    syncCountdownToggleBtn();
+  }
   function beginCountdown(now){
+    if (!countdownEnabled){
+      goShoot(now);
+      return;
+    }
     detectPhase = 'countdown';
     stopCountVoice();
     countdownStartedAt = now;
@@ -16819,23 +16912,22 @@
        the orange square and the green rail ring inside it are
        unmistakable before the camera even opens. Auto-align then
        snaps it onto the real stadium; dragging still overrides. */
+    var sAuto = stageSize();
+    var swA = Math.max(1, sAuto.w || window.innerWidth || 393);
+    var shA = Math.max(1, sAuto.h || window.innerHeight || 700);
+    var isLandA = (compactLand || deskLand || swA > shA);
     var baseCx = 0.5;
-    var baseCy = compactLand || deskLand ? 0.50 : 0.42;
-    /* Diagnostic pack: even the shrunk preset (60% wide, 76% tall
-       in compact landscape) sat bigger than the real stadium.
-       Preset shrunk again (~52% wide, ~64% tall compact) so the
-       corners start inside the tray edge, on the stadium itself;
-       drag out only if the real stadium fills more of the frame.
-       The rail ring defaults centred at 100% — never bigger than
-       the square — unless a sanitised remembered ring exists. */
-    /* User decision (42nd): square hugs the stadium rim by
-       default, not a big box including the outside. Smaller
-       preset, and a trapezoid (far edge narrower, as an oblique
-       BX-10 actually looks) so the top corners do not include
-       tray/floor outside the rim. Drag out only if the real
-       stadium fills more of the frame. */
-    var baseRx = compactLand ? 0.405 : deskLand ? 0.40 : 0.45;
-    var baseRy = compactLand ? 0.43 : deskLand ? 0.42 : 0.23;
+    var baseCy = isLandA ? 0.52 : 0.47;
+    /* True pixel-space stadium aspect (~0.82 landscape, ~0.86 portrait)
+       so the green acceleration belt and orange detection square are
+       never squashed into a pancake or stretched off screen. */
+    var targetAspect = isLandA ? 0.82 : 0.86;
+    var maxHalfW = swA * (isLandA ? 0.41 : 0.43);
+    var maxHalfH = shA * (isLandA ? 0.41 : 0.36);
+    var halfWpx = Math.min(maxHalfW, maxHalfH / targetAspect);
+    var halfHpx = halfWpx * targetAspect;
+    var baseRx = clamp(halfWpx / swA, 0.16, 0.44);
+    var baseRy = clamp(halfHpx / shA, 0.14, 0.43);
     var cx = 0.5 + (baseCx - 0.5) * state.zoom;
     var cy = 0.5 + (baseCy - 0.5) * state.zoom;
     var rx = baseRx * state.zoom;
@@ -16845,15 +16937,13 @@
       { x:cx-rxTop, y:cy-ry }, { x:cx+rxTop, y:cy-ry },
       { x:cx+rx, y:cy+ry }, { x:cx-rx, y:cy+ry }
     ];
-    /* Rail ring: only placed when this orientation has none yet
-       (remembered ring, migrated ring, or preset placement).
-       Re-running autoCalibrate — camera open, frame reset, view
-       reset — never moves an already-placed ring. */
-    if (state.railStageOrient !== state.orientPref){
+    /* Rail ring: placed cleanly inside the aspect-accurate stadium square
+       and healed automatically if an old stretched ring was stored. */
+    if (state.railStageOrient !== state.orientPref || (!manualLock().rail && isRailAspectDistorted(state.railStage))){
       var presetRail = learnedRailStageForOrient() ||
         migrateOldRail() || railStageFromCorners();
       if (!manualLock().rail &&
-          (presetRail.rx < 0.30 || presetRail.ry < 0.30))
+          (isRailAspectDistorted(presetRail) || presetRail.rx < 0.14 || presetRail.ry < 0.12))
         presetRail = railStageFromCorners();
       setRailStage(presetRail);
     }
@@ -19214,7 +19304,13 @@
       '<p class="rverdict"><b>⚠ 報告未生成到</b></p></div></div>' +
       '<section class="rsec"><h2 class="rsec-head">原因</h2>' +
       '<p class="fr-line">' + reason + '</p>' +
-      '<p class="fr-line">段片同數據冇唔見：可以即刻重試，或者去影片庫逐段補生成報告。</p>' +
+      '<p class="fr-line">段片同數據冇唔見：可以直接喺下面重播原片，或者去影片庫逐段補生成報告。</p>' +
+      '<div class="clip-box" id="clipBox"' + (lastVideoUrl ? '' : ' hidden') + ' style="margin:10px 0">' +
+      '<h3>▶ 錄影原檔（隨時重播）</h3>' +
+      '<video id="clipVideo" playsinline controls preload="metadata"' +
+      (lastVideoUrl ? ' src="' + lastVideoUrl + '"' : '') +
+      ' style="width:100%;max-height:46vh;border-radius:12px;background:#000" aria-label="今次發射錄影重播"></video>' +
+      '</div>' +
       '<div class="btn-row sheet-actions">' +
       '<button class="btn primary grow main-btn" id="reportRetryBtn" type="button">重試生成報告</button>' +
       '<button class="btn grow" id="reportLibBtn" type="button">🎞 去影片庫</button>' +
@@ -19333,6 +19429,23 @@
       ' · 凹位 ×' + (tel.notchEntries || 0) +
       ' · 外圍加速 ×' + (tel.outerAccelCount || 0) +
       (recs.length > 1 ? ' · A藍 / B粉紅' : '');
+    var bx09Pill = '';
+    try {
+      var gLog = window.__beyGauge && window.__beyGauge.getLog ? window.__beyGauge.getLog() : [];
+      if (gLog && gLog.length && gLog[0] && gLog[0].sp > 0 &&
+          (!gLog[0].ts || (Date.now() - gLog[0].ts) < 180000)){
+        bx09Pill = '<span class="bx09-report-pill">⚡ BX-09 ' + Math.round(gLog[0].sp) + ' SP</span>';
+      }
+    } catch(e){}
+    var oobPill = '';
+    var endCode = (r.endReason || (r.spin && r.spin.endReason) || '').toLowerCase();
+    var lastPt = (r.samples && r.samples.length) ? r.samples[r.samples.length - 1] : null;
+    var lastR = lastPt ? Math.hypot(lastPt.nx || 0, lastPt.ny || 0) : 0;
+    if (endCode === 'burst'){
+      oobPill = '<span class="oob-report-pill">💥 爆裂結束</span>';
+    } else if (endCode === 'exit' || endCode === 'over' || endCode === 'xtreme' || endCode === 'pocket' || lastR > 0.96){
+      oobPill = '<span class="oob-report-pill">⚠ 疑似出界</span>';
+    }
     resultSheet.classList.remove('compact');
     resultSheet.innerHTML =
       '<div class="result-head">' +
@@ -19341,6 +19454,7 @@
       '<div class="rhead-top">' +
       '<span class="route-chip"><span class="conf' + confCls +
         '"></span>' + routeLabel + '</span>' +
+      bx09Pill + oobPill +
       '<span class="standby-pill">⏸ 已暫停追蹤</span>' +
       reportOrientHtml() +
       '</div>' +
@@ -20444,18 +20558,17 @@
        Phones/browsers that cannot do 120 reject tier 0 or deliver
        below its floor and are stepped down automatically. */
     function gumTier(tier){
-      /* Max sharpness first (user: 調返最高畫質):
-         4K60 -> 1080p60 -> 4K30 -> 1080p (no floor) -> 720p60 -> 720p. */
-      if (tier === 0) return gum(3840, 2160, 60, 45);
-      if (tier === 1) return gum(1920, 1080, 60, 45);
-      if (tier === 2) return gum(3840, 2160, 30, 24);
-      if (tier === 3) return gum(1920, 1080, 60, 0);
-      if (tier === 4) return gum(1280, 720, 60, 45);
-      return gum(1280, 720, 60, 0);
+      /* Cap at 1080p max (never 4K 3024x2160) so iPhone Safari
+         MediaRecorder produces crisp, reliable, playable replays. */
+      if (tier === 0) return gum(1920, 1080, 60, 45);
+      if (tier === 1) return gum(1920, 1080, 60, 0);
+      if (tier === 2) return gum(1280, 720, 60, 45);
+      if (tier === 3) return gum(1280, 720, 60, 0);
+      if (tier === 4) return gum(1280, 720, 30, 0);
+      return gum(960, 540, 30, 0);
     }
     function tierFloor(tier){
-      return (tier === 0 || tier === 1 || tier === 4) ? 45
-        : (tier === 2 ? 24 : 0);
+      return (tier === 0 || tier === 2) ? 45 : 0;
     }
     function streamFps(stream){
       try {
@@ -21518,36 +21631,34 @@
       /* Corners alone are not enough: find the green rail's cat-ear
          notch to fix orientation and anchor the upper half. */
       var cat = cap ? detectCatEar(cap, !manualLock().square) : null;
-      var catOk = !!(cat && cat.confidence >= 0.38);
+      var catOk = !!(cat && cat.confidence >= 0.34);
       if (catOk){
         state.catEarConfidence = cat.confidence;
         state.catEarSource = 'auto';
-        /* Auto-locate the notch, not just score it: shift the
-           ring centre so the detected notch lands on scoring
-           (0, -0.75). Small clamped shift only — the ellipse
-           fit owns the size, the notch owns the centre. */
-        var rr0 = state.railStage;
+        /* Cat-ear-driven alignment: cat-ear is always at the front/top in
+           both portrait & landscape. Anchor the green acceleration belt so
+           the detected cat-ear lands squarely on scoring (0, -0.75), then
+           derive the outer orange square symmetrically around it. */
+        var rr0 = clampRailStage(state.railStage);
         var scx = (cat.x - rr0.cx) / Math.max(rr0.rx, 0.01);
         var scy = (cat.y - rr0.cy) / Math.max(rr0.ry, 0.01);
-        /* A clear green ellipse already centres the ring; the
-           notch may only nudge a weak fit, by <=0.012, and never
-           a hand-placed ring (46th: auto must not shift manual). */
-        var ellipseClear = !!(best.green &&
-          best.green.coverage >= 0.85);
-        if (!manualLock().rail && !ellipseClear &&
-            Math.abs(scx) < 0.30 && scy > -1.05 && scy < -0.45){
-          setRailStage({ cx:rr0.cx + clamp(scx * rr0.rx, -0.012, 0.012),
-                         cy:rr0.cy + clamp((scy + 0.75) * rr0.ry,
-                                           -0.012, 0.012),
-                         rx:rr0.rx, ry:rr0.ry });
-          if (state.railFit) state.railFit.notchShift =
-            { dx:clamp(scx * rr0.rx, -0.012, 0.012),
-              dy:clamp((scy + 0.75) * rr0.ry, -0.012, 0.012) };
+        if (!manualLock().rail &&
+            Math.abs(scx) < 0.45 && scy > -1.25 && scy < -0.35){
+          var dxN = clamp(scx * rr0.rx, -0.08, 0.08);
+          var dyN = clamp((scy + 0.75) * rr0.ry, -0.08, 0.08);
+          setRailStage({ cx: rr0.cx + dxN, cy: rr0.cy + dyN, rx: rr0.rx, ry: rr0.ry });
+          if (state.railFit) state.railFit.notchShift = { dx: dxN, dy: dyN };
         }
+        if (!manualLock().square && !isRailAspectDistorted(state.railStage)){
+          state.corners = squareFromCatEarAndRail(state.railStage);
+        }
+      } else if (!manualLock().square && best.green && best.green.ellipse &&
+                 best.green.coverage >= 0.45 && !isRailAspectDistorted(state.railStage)){
+        state.corners = squareFromCatEarAndRail(state.railStage);
       }
       var greenOk = !!(best.green && best.green.quality > 0.35);
       var confirmed = !!best.manualKept ||
-        (best.confidence >= 0.55 && (catOk || greenOk));
+        (best.confidence >= 0.50 && (catOk || greenOk));
       state.alignmentConfirmed = confirmed;
       state.autoAligned = confirmed;
       state.catEarConfirmed = confirmed;
@@ -21555,20 +21666,19 @@
       var pct = Math.round(best.confidence * 100);
       if (confirmed) saveLearnedFrame('auto-stadium');
       setStatus(best.manualKept ? '手動方格為準'
-        : confirmed ? '已自動搵到個盤' : '方格已貼盤（未確認）', 'on');
+        : confirmed ? '已跟貓耳自動對準' : '方格已貼盤（未確認）', 'on');
       setStadiumStatus(best.manualKept
-        ? '✓ 手動方格為準，包晒膠蓋 — 自動候選偏離手動位置，已拒絕唔移位'
+        ? '✓ 手動方格為準，包晒膠蓋 — 想跟貓耳重新對準可直接再撳「◎ 自動搵盤」'
         : confirmed
-        ? '✓ 自動搵到盤，方格貼盤 信心 ' + pct + '%（' +
-          (best.source || '盤邊') + '）' + (cat && cat.flipped ? '，方向已校正' : '')
+        ? '✓ 已跟貓耳＋綠軌自動對準 信心 ' + pct + '%（' +
+          (best.source || '綠軌貓耳') + '）'
         : '方格已貼近個盤 信心 ' + pct + '%，唔貼撳「撳四角」',
         confirmed ? 'ok' : 'scan');
       setHint(best.manualKept
-        ? '<b>手動位置係準嘅，自動唔會移走佢。</b>方格保持包晒成個盤＋膠蓋、軌道圈保持貼綠色加速帶；自動候選偏離手動位置已經拒絕。想俾自動重新搵，先撳「⟲ 方格」重置。'
+        ? '<b>手動位置係準嘅。</b>想跟貓耳重新自動對齊，直接撳「◎ 自動搵盤」就得。'
         : confirmed
-        ? '<b>已自動搵到個盤（信心 ' + pct + '%）。</b>' +
-          (cat && cat.flipped ? '偵測到個盤方向反咗，已用貓耳凹位校正返。' : '') +
-          '<b>撳「開始偵測」先會倒數、追蹤同錄影</b>；唔貼可先「撳四角」修正。'
+        ? '<b>已根據貓耳凹位同綠軌自動對準成個盤（信心 ' + pct + '%）。</b>' +
+          '<b>撳「開始偵測」就會倒數、高幀率錄影同追蹤</b>；唔貼可先「撳四角」微調。'
         : '<b>方格已貼近個盤（信心 ' + pct + '%），但未夠肯定。</b>' +
           '可以直接開始；想準啲撳「撳四角」逐個撳盤四角修正。');
       syncAlignUi();
@@ -21644,6 +21754,11 @@
     if (state.detecting && detectPhase === 'tracking') return;
     if (!state.cameraOn){ openCamera(); return; }
     if (state.detecting) stopDetection(false);
+    if (opts.forceUnlock){
+      if (!learned.manualLocks) learned.manualLocks = {};
+      learned.manualLocks[state.orientPref] = { square:false, rail:false };
+      try { saveLearned(); } catch(e){}
+    }
     beginGeometryEdit('自動搵盤貼合', true);
     tapCornerMode = false; tapCornerPts = [];
     if (tapCornersBtn) tapCornersBtn.classList.remove('attn');
@@ -21658,21 +21773,21 @@
     state.alignmentConfirmed = false;
     state.autoAligned = false;
     setStatus('自動搵緊個盤', 'armed');
-    setStadiumStatus('◎ 搵緊個盤…盤邊＋綠軌＋貓耳', 'scan');
+    setStadiumStatus('◎ 搵緊貓耳＋綠軌＋方格…', 'scan');
     var startLock = manualLock();
     setHint((startLock.square || startLock.rail)
-      ? '<b>手動位置為準，自動只會核對／微調，唔會移位。</b>' +
-        '方格保持包晒膠蓋、軌道圈保持貼綠色加速帶；想俾自動重新搵，先重置嗰一層。'
-      : '<b>自動搵緊個盤…</b>成個 BX-10 入鏡、貓耳凹位向上、鏡頭唔好郁，' +
-        '方格會自己貼盤包晒膠蓋，唔使手拖。搵唔到會叫你撳四角；想跳過就撳「直接開始」。');
+      ? '<b>手動位置為準，自動只會核對／微調。</b>' +
+        '想由貓耳重新自動對準，直接再撳「◎ 自動搵盤」。'
+      : '<b>自動偵測貓耳＋綠軌中…</b>成個 BX-10 入鏡、貓耳凹位向上、鏡頭定少少，' +
+        '會自動跟貓耳調整綠色加速帶同橙色方格。');
     syncAlignUi();
     draw();
     var cap = captureGray(true);
     if (cap) autoAlignTick(cap);
   }
-  autoAlignBtn.addEventListener('click', function(){ startAutoAlign(); });
+  autoAlignBtn.addEventListener('click', function(){ startAutoAlign({ forceUnlock:true, autoStart:false }); });
   if (autoStadiumBtn) autoStadiumBtn.addEventListener('click', function(){
-    startAutoAlign();
+    startAutoAlign({ forceUnlock:true, autoStart:false });
   });
 
   /* ---- tap-the-four-corners fallback (like iPhone Measure):
@@ -29646,6 +29761,11 @@
       return { points:pts, travel:travel };
     });
     stopDetection(true);
+    /* Always finalize the recorded clip when a round ends so lastVideoBlob /
+       lastVideoUrl is ready immediately for the report's HD replay player. */
+    if (recorder && recorder.state !== 'inactive'){
+      try { stopRecording(true); } catch(e){}
+    }
     setStatus('後期分析中', 'armed');
     recText.textContent = '後期分析中 — 逐格重睇段片，等陣先發射下一隻';
     setReportProgress(0, '後期分析：拎返頭先段片',
@@ -29933,8 +30053,18 @@
       if (detectPhase === 'tracking'){
         finishDetection(Math.min(state.sessionElapsed, sessionLimit()), 'manual');
       } else {
-        stopDetection(false);
-        setHint('<b>偵測已取消。</b>準備好就再撳「開始偵測」，跟住先發射。');
+        var hasPostFrames = !!(postCap && postCap.frames && postCap.frames.length >= 6);
+        var recElapsedSec = recordStartedAt ? (performance.now() - recordStartedAt) / 1000 : 0;
+        var hasRecording = !!(recorder && recorder.state !== 'inactive' && recElapsedSec >= 0.8);
+        if (hasPostFrames || hasRecording){
+          finishDetection(Math.max(1, Math.min(Math.max(state.sessionElapsed || 0, recElapsedSec), sessionLimit())), 'manual');
+        } else {
+          if (recorder && recorder.state !== 'inactive'){
+            try { stopRecording(true); } catch(e){}
+          }
+          stopDetection(false);
+          setHint('<b>偵測已取消。</b>準備好就再撳「開始偵測」，跟住先發射。');
+        }
       }
       return;
     }
@@ -31471,6 +31601,21 @@
   window.__beyLastReportRec = function(){ return (lastReportRecs && lastReportRecs[0]) || null; };
 
   setCardHidden(true);
+
+  /* Auto-open camera immediately on app open when browser camera permission
+     has already been granted (avoids unwanted permission popups or errors). */
+  try {
+    if (navigator.permissions && navigator.permissions.query && !state.cameraOn && !state.demoRunning){
+      navigator.permissions.query({ name: 'camera' }).then(function(perm){
+        if (perm && perm.state === 'granted' && !state.cameraOn && !state.demoRunning &&
+            !isViewerOverlayOpen()){
+          setTimeout(function(){
+            if (!state.cameraOn && !state.demoRunning) openCamera();
+          }, 250);
+        }
+      }).catch(function(){});
+    }
+  } catch(e){}
 })();
 </script>
 <script>
