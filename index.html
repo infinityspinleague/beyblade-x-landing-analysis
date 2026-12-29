@@ -3640,6 +3640,8 @@
           <button type="button" id="undoGeometryBtn" disabled aria-label="復原上一步大細／位置調整">↩ 上一步</button>
           <button type="button" id="landingBtn" class="toggle-on" aria-pressed="true" aria-label="即時落點：陀螺脫離發射器第一下掂盤嘅大約位置即時標示，未脫離唔計，撳嚟開關">◎ 落點：開</button>
           <button type="button" id="trailBtn" class="toggle-on" aria-pressed="true" aria-label="追蹤軌跡：顯示陀螺行過嘅軌跡線，撳嚟開關">〰 軌跡：開</button>
+          <button type="button" id="rotOverlayBtn" aria-label="旋轉綠色加速帶同橙色方格方向（唔轉鏡頭）">⟳ 轉框：↑</button>
+          <button type="button" id="quickAutoAlignBtn" aria-label="即時自動搵盤（跟貓耳同綠軌）">◎ 自動搵盤</button>
           <button type="button" id="countdownToggleBtn" class="toggle-on" aria-pressed="true" aria-label="3-2-1 倒數開關（開：3-2-1 倒數先發射；關：即刻開始）">⏱ 倒數：3-2-1</button>
           <button type="button" id="countVoiceBtn" class="toggle-on" aria-pressed="true" aria-label="倒數女聲：Three、Two、One、Go Shoot 有音調跟畫面倒數一齊嗌，撳嚟開關">🔊 倒數聲：開</button>
           <button type="button" id="quickMainBtn" aria-label="開鏡頭">開鏡頭</button>
@@ -4496,11 +4498,13 @@
   function clampRailStage(r){
     r = r || {};
     function num(v, d){ return isFinite(v) ? Number(v) : d; }
+    var rot = ((Math.round(num(r.rot, 0)) % 360) + 360) % 360;
     return {
       cx: clamp(num(r.cx, 0.5), -0.2, 1.2),
       cy: clamp(num(r.cy, 0.42), -0.2, 1.2),
-      rx: clamp(num(r.rx, 0.26), 0.05, 0.55),
-      ry: clamp(num(r.ry, 0.25), 0.05, 0.55)
+      rx: clamp(num(r.rx, 0.26), 0.05, 0.62),
+      ry: clamp(num(r.ry, 0.25), 0.05, 0.62),
+      rot: rot
     };
   }
   function validRailStage(r){
@@ -10440,15 +10444,15 @@
       if (ti === bi) continue;
       var top = hPeaks[ti], bot = hPeaks[bi];
       var yt = yAt(top, cx0), yb = yAt(bot, cx0);
-      if (yb - yt < 0.30 || yb - yt > 1.18) continue;
-      if (yt < -0.06 || yt > H * 0.58 || yb < H * 0.38 || yb > H + 0.06) continue;
+      if (yb - yt < 0.22 || yb - yt > 1.28) continue;
+      if (yt < -0.08 || yt > H * 0.64 || yb < H * 0.32 || yb > H + 0.08) continue;
       for (var li = 0; li < vPeaks.length; li++)
       for (var ri = 0; ri < vPeaks.length; ri++){
         if (li === ri) continue;
         var left = vPeaks[li], right = vPeaks[ri];
         var xl = xAt(left, cy0), xr = xAt(right, cy0);
-        if (xr - xl < 0.40 || xr - xl > 1.80) continue;
-        if (xl < -0.06 || xl > W * 0.58 || xr < W * 0.38 || xr > W + 0.06) continue;
+        if (xr - xl < 0.28 || xr - xl > 1.98) continue;
+        if (xl < -0.08 || xl > W * 0.68 || xr < W * 0.30 || xr > W + 0.08) continue;
         var tl = lineIntersect(top, left), tr = lineIntersect(top, right);
         var br = lineIntersect(bot, right), bl = lineIntersect(bot, left);
         if (!tl || !tr || !br || !bl) continue;
@@ -10463,11 +10467,9 @@
         var hRight = Math.hypot(br.x - tr.x, br.y - tr.y);
         var avgW = (wTop + wBot) / 2, avgH = (hLeft + hRight) / 2;
         var ratio = avgW / Math.max(avgH, 0.001);
-        /* 46th: the stadium is theoretically near-square; only a
-           mild oblique trapezoid is allowed, never a long or
-           heavily skewed quad (the wrong auto square was shifted
-           and stretched over the black tray). */
-        if (ratio < 1.00 || ratio > 1.58) continue;
+        /* Allow both slightly tall and mildly oblique wide stadiums
+           across portrait and 19.5:9 landscape screens. */
+        if (ratio < 0.78 || ratio > 1.75) continue;
         if (Math.min(wTop, wBot) / Math.max(wTop, wBot) < 0.62) continue;
         if (Math.min(hLeft, hRight) / Math.max(hLeft, hRight) < 0.76) continue;
         if (Math.abs(tr.y - tl.y) / Math.max(wTop, 0.01) > 0.20) continue;
@@ -11778,7 +11780,7 @@
           return c.x.toFixed(4) + ',' + c.y.toFixed(4);
         }).join(';'),
         [state.railStage.cx, state.railStage.cy,
-         state.railStage.rx, state.railStage.ry]
+         state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
           .map(function(v){ return v.toFixed(4); }).join(',')
       ].join('|');
       if (gKey !== recordGeomKey ||
@@ -11816,7 +11818,7 @@
         gc.ellipse(fitX + rr.cx * fitW,
           fitY + rr.cy * fitH,
           Math.max(4, rad * rr.rx * fitW),
-          Math.max(4, rad * rr.ry * fitH), 0, 0, Math.PI * 2);
+          Math.max(4, rad * rr.ry * fitH), (rr.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
       }
       ringPathR(BELT_DRAW_OUT);
       gc.strokeStyle = 'rgba(0,0,0,.55)';
@@ -13394,17 +13396,37 @@
      point back for display — mapping, never position binding. */
   function toPx(n){
     var s = stageSize(), r = state.railStage;
-    return { x:(r.cx + n.nx * r.rx) * s.w,
-             y:(r.cy + n.ny * r.ry) * s.h };
+    var sw = s.w, sh = s.h;
+    var lx = n.nx * r.rx * sw;
+    var ly = n.ny * r.ry * sh;
+    var deg = r.rot || 0;
+    if (deg){
+      var rad = deg * Math.PI / 180;
+      var c = Math.cos(rad), sn = Math.sin(rad);
+      return { x: r.cx * sw + (lx * c - ly * sn),
+               y: r.cy * sh + (lx * sn + ly * c) };
+    }
+    return { x: r.cx * sw + lx, y: r.cy * sh + ly };
   }
   function outerToPx(o){ return rawToPx(o); }
   function toOuterNorm(px, py){ return rawToNorm(px, py); }
   function toNorm(px, py){
     var s = stageSize(), r = state.railStage;
+    var sw = Math.max(s.w, 1), sh = Math.max(s.h, 1);
     var o = rawToNorm(px, py);
-    return { nx:(px / Math.max(s.w, 1) - r.cx) / r.rx,
-             ny:(py / Math.max(s.h, 1) - r.cy) / r.ry,
-             ox:o.nx, oy:o.ny };
+    var wx = px - r.cx * sw;
+    var wy = py - r.cy * sh;
+    var deg = r.rot || 0;
+    var lx = wx, ly = wy;
+    if (deg){
+      var rad = deg * Math.PI / 180;
+      var c = Math.cos(rad), sn = Math.sin(rad);
+      lx = wx * c + wy * sn;
+      ly = -wx * sn + wy * c;
+    }
+    return { nx: lx / Math.max(1, r.rx * sw),
+             ny: ly / Math.max(1, r.ry * sh),
+             ox: o.nx, oy: o.ny };
   }
   function outerToScoreLive(o){
     var px = rawToPx(o);
@@ -13423,10 +13445,11 @@
     var s = stageSize(), r = state.railStage;
     if (!s.w || !s.h) return { cx:0, cy:0, sx:1, sy:1 };
     var c = rawToNorm(r.cx * s.w, r.cy * s.h);
-    var rxp = rawToNorm((r.cx + r.rx) * s.w, r.cy * s.h);
-    var ryp = rawToNorm(r.cx * s.w, (r.cy + r.ry) * s.h);
+    var rxp = rawToNorm(toPx({ nx:1, ny:0 }).x, toPx({ nx:1, ny:0 }).y);
+    var ryp = rawToNorm(toPx({ nx:0, ny:1 }).x, toPx({ nx:0, ny:1 }).y);
     return { cx:c.nx, cy:c.ny,
-             sx:Math.abs(rxp.nx - c.nx), sy:Math.abs(ryp.ny - c.ny) };
+             sx:Math.hypot(rxp.nx - c.nx, rxp.ny - c.ny),
+             sy:Math.hypot(ryp.nx - c.nx, ryp.ny - c.ny) };
   }
   /* Honest scoring warning: ring centre far outside the detection
      quad, or ring spilling well past it, means zones cannot line
@@ -13440,12 +13463,42 @@
     if (r.cx < minX - 0.06 || r.cx > maxX + 0.06 ||
         r.cy < minY - 0.06 || r.cy > maxY + 0.06)
       return '軌道圈圈心喺方格外';
-    if (r.cx - r.rx * R_BATTLE < minX - 0.14 ||
-        r.cx + r.rx * R_BATTLE > maxX + 0.14 ||
-        r.cy - r.ry * R_BATTLE < minY - 0.14 ||
-        r.cy + r.ry * R_BATTLE > maxY + 0.14)
+    var s = stageSize(), sw = Math.max(s.w, 1), sh = Math.max(s.h, 1);
+    var swap = (((r.rot || 0) % 180) + 180) % 180 === 90;
+    var scrRx = swap ? (r.ry * sh) / sw : r.rx;
+    var scrRy = swap ? (r.rx * sw) / sh : r.ry;
+    if (r.cx - scrRx * R_BATTLE < minX - 0.14 ||
+        r.cx + scrRx * R_BATTLE > maxX + 0.14 ||
+        r.cy - scrRy * R_BATTLE < minY - 0.14 ||
+        r.cy + scrRy * R_BATTLE > maxY + 0.14)
       return '軌道圈大過方格好多';
     return null;
+  }
+  /* Convert a screen-axis-aligned green ellipse (rxScr, ryScr in stage fracs)
+     into railStage with rotation rot (0/90/180/270) so pixel width & height
+     on screen match the real stadium accurately without axis swapping. */
+  function railStageFromScreenEllipse(cx, cy, rxScr, ryScr, rot){
+    var s = stageSize();
+    var sw = Math.max(1, s.w || window.innerWidth || 393);
+    var sh = Math.max(1, s.h || window.innerHeight || 700);
+    var d = ((Math.round(rot || 0) % 360) + 360) % 360;
+    var swap = (d % 180) === 90;
+    var rxPx = Math.max(24, rxScr * sw);
+    var ryPx = Math.max(24, ryScr * sh);
+    if (swap){
+      return clampRailStage({
+        cx: cx, cy: cy,
+        rx: clamp(ryPx / sw, 0.08, 0.62),
+        ry: clamp(rxPx / sh, 0.08, 0.62),
+        rot: d
+      });
+    }
+    return clampRailStage({
+      cx: cx, cy: cy,
+      rx: clamp(rxPx / sw, 0.08, 0.62),
+      ry: clamp(ryPx / sh, 0.08, 0.62),
+      rot: d
+    });
   }
   /* Initial ring placement from the current outer bbox — used only
      the first time an orientation is seen (or explicit ring
@@ -13461,34 +13514,118 @@
     var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     var rxPx = Math.max(24, (maxX - minX) * sw * 0.46);
     var ryPx = Math.max(24, (maxY - minY) * sh * 0.46);
-    if (ryPx > rxPx * 0.96) ryPx = rxPx * 0.96;
-    if (ryPx < rxPx * 0.64) rxPx = Math.min(rxPx, ryPx / 0.64);
-    return clampRailStage({
-      cx: cx, cy: cy,
-      rx: Math.max(0.08, rxPx / sw),
-      ry: Math.max(0.08, ryPx / sh)
-    });
+    if (ryPx > rxPx * 1.08) ryPx = rxPx * 0.96;
+    if (ryPx < rxPx * 0.62) rxPx = Math.min(rxPx, ryPx / 0.64);
+    var keepRot = (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0;
+    return railStageFromScreenEllipse(cx, cy, rxPx / sw, ryPx / sh, keepRot);
   }
   function isRailAspectDistorted(r){
     if (!r || !isFinite(r.rx) || !isFinite(r.ry) || r.rx <= 0 || r.ry <= 0) return true;
     var s = stageSize();
     if (!s.w || !s.h) return false;
-    var ratio = (r.ry * s.h) / Math.max(1, r.rx * s.w);
-    return ratio > 1.15 || ratio < 0.52;
+    var swap = (((r.rot || 0) % 180) + 180) % 180 === 90;
+    var ratio = swap
+      ? (r.rx * s.w) / Math.max(1, r.ry * s.h)
+      : (r.ry * s.h) / Math.max(1, r.rx * s.w);
+    return ratio > 1.38 || ratio < 0.48;
   }
   function squareFromCatEarAndRail(r){
     var rr = clampRailStage(r || state.railStage);
-    var halfBot = clamp(rr.rx * 1.15, 0.14, 0.48);
-    var halfTop = clamp(halfBot * 0.90, 0.12, 0.46);
-    var topY = clamp(rr.cy - rr.ry * 1.12, 0.02, 0.90);
-    var botY = clamp(rr.cy + rr.ry * 1.18, 0.10, 0.98);
-    var cx = clamp(rr.cx, 0.10, 0.90);
-    return [
-      { x: clamp(cx - halfTop, 0.015, 0.985), y: topY },
-      { x: clamp(cx + halfTop, 0.015, 0.985), y: topY },
-      { x: clamp(cx + halfBot, 0.015, 0.985), y: botY },
-      { x: clamp(cx - halfBot, 0.015, 0.985), y: botY }
+    var s = stageSize();
+    var sw = Math.max(1, s.w || window.innerWidth || 393);
+    var sh = Math.max(1, s.h || window.innerHeight || 700);
+    var prevRail = state.railStage;
+    state.railStage = rr;
+    var localQuad = [
+      { nx: -1.04, ny: -1.12 },
+      { nx:  1.04, ny: -1.12 },
+      { nx:  1.16, ny:  1.18 },
+      { nx: -1.16, ny:  1.18 }
     ];
+    var pts = localQuad.map(function(p){
+      var px = toPx(p);
+      return { x: px.x / sw, y: px.y / sh };
+    });
+    state.railStage = prevRail;
+    /* Clamp each rotated corner cleanly inside the viewport without pulling
+       the perpendicular axis inward inside the green acceleration belt. */
+    pts = pts.map(function(p){
+      return { x: clamp(p.x, 0.012, 0.988), y: clamp(p.y, 0.012, 0.988) };
+    });
+    return normalizeCornerOrder(pts);
+  }
+  /* Rotate ONLY the green acceleration belt + cat-ear + orange detection square
+     together around the stadium centre in pixel space (camera NEVER rotates). */
+  function rotateOverlayTo(targetDeg, opts){
+    opts = opts || {};
+    var d = ((Math.round(targetDeg || 0) % 360) + 360) % 360;
+    var s = stageSize();
+    var sw = Math.max(1, s.w || window.innerWidth || 393);
+    var sh = Math.max(1, s.h || window.innerHeight || 700);
+    var cur = clampRailStage(state.railStage);
+    var oldRot = cur.rot || 0;
+    var delta = ((d - oldRot) % 360 + 360) % 360;
+    var cxPx = cur.cx * sw, cyPx = cur.cy * sh;
+    var nextRail = clampRailStage({
+      cx: cur.cx, cy: cur.cy, rx: cur.rx, ry: cur.ry, rot: d
+    });
+    /* Ensure rotated green belt fits cleanly within the stage without clipping */
+    var swap = (d % 180) === 90;
+    var halfWpx = swap ? (nextRail.ry * sh) : (nextRail.rx * sw);
+    var halfHpx = swap ? (nextRail.rx * sw) : (nextRail.ry * sh);
+    var fitK = Math.min(
+      1.0,
+      (sw * 0.45) / Math.max(1, halfWpx),
+      (sh * 0.45) / Math.max(1, halfHpx)
+    );
+    if (fitK < 1.0){
+      nextRail = clampRailStage({
+        cx: cur.cx, cy: cur.cy,
+        rx: cur.rx * fitK, ry: cur.ry * fitK, rot: d
+      });
+    }
+    setRailStage(nextRail);
+    if (!opts.keepCorners && state.corners && state.corners.length === 4){
+      if (delta !== 0){
+        var rad = delta * Math.PI / 180;
+        var cs = Math.cos(rad), sn = Math.sin(rad);
+        var rotPts = state.corners.map(function(c){
+          var dx = (c.x * sw - cxPx) * fitK;
+          var dy = (c.y * sh - cyPx) * fitK;
+          return {
+            x: (cxPx + (dx * cs - dy * sn)) / sw,
+            y: (cyPx + (dx * sn + dy * cs)) / sh
+          };
+        });
+        /* Clamp rotated square uniformly if any corner spills past stage */
+        var kq = 1.0;
+        rotPts.forEach(function(p){
+          if (p.x < 0.015 && cur.cx > p.x) kq = Math.min(kq, (cur.cx - 0.015) / (cur.cx - p.x));
+          if (p.x > 0.985 && p.x > cur.cx) kq = Math.min(kq, (0.985 - cur.cx) / (p.x - cur.cx));
+          if (p.y < 0.015 && cur.cy > p.y) kq = Math.min(kq, (cur.cy - 0.015) / (cur.cy - p.y));
+          if (p.y > 0.985 && p.y > cur.cy) kq = Math.min(kq, (0.985 - cur.cy) / (p.y - cur.cy));
+        });
+        state.corners = normalizeCornerOrder(rotPts.map(function(p){
+          return {
+            x: clamp(cur.cx + (p.x - cur.cx) * kq, 0.015, 0.985),
+            y: clamp(cur.cy + (p.y - cur.cy) * kq, 0.015, 0.985)
+          };
+        }));
+      } else {
+        state.corners = squareFromCatEarAndRail(nextRail);
+      }
+    }
+    syncFrameCache();
+    if (typeof syncRotOverlayBtn === 'function') syncRotOverlayBtn();
+    if (!opts.silent){
+      try {
+        if (!learned.railStages) learned.railStages = {};
+        learned.railStages[state.orientPref] = clampRailStage(state.railStage);
+        saveLearned();
+      } catch(e){}
+      draw();
+    }
+    return d;
   }
   function catEarPx(){ return toPx(CAT_EAR_N); }
   function syncCatEarFromRail(){
@@ -15071,7 +15208,7 @@
       ctx.beginPath();
       ctx.ellipse(r.cx * s.w, r.cy * s.h,
         Math.max(4, rad * r.rx * s.w),
-        Math.max(4, rad * r.ry * s.h), 0, 0, Math.PI * 2);
+        Math.max(4, rad * r.ry * s.h), (r.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
     }
     ringPath(BELT_DRAW_OUT);
     ctx.strokeStyle = 'rgba(0,0,0,.55)';
@@ -15153,7 +15290,7 @@
         return c ? c.x.toFixed(4) + ',' + c.y.toFixed(4) : '?';
       }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
     ].join('|');
     var nowG = performance.now();
@@ -15233,20 +15370,21 @@
     /* --- green acceleration belt: filled band + both rings --- */
     var r = clampRailStage(state.railStage);
     var rcx = clamp(r.cx, 0.12, 0.88), rcy = clamp(r.cy, 0.12, 0.88);
-    var rrx = clamp(r.rx, 0.14, 0.55), rry = clamp(r.ry, 0.14, 0.55);
+    var rrx = clamp(r.rx, 0.08, 0.62), rry = clamp(r.ry, 0.08, 0.62);
+    var rrot = (r.rot || 0) * Math.PI / 180;
     function ringPathG(rad){
       g.beginPath();
       g.ellipse(rcx * st.w, rcy * st.h,
         Math.max(6, rad * rrx * st.w),
-        Math.max(6, rad * rry * st.h), 0, 0, Math.PI * 2);
+        Math.max(6, rad * rry * st.h), rrot, 0, Math.PI * 2);
     }
     g.beginPath();
     g.ellipse(rcx * st.w, rcy * st.h,
       Math.max(6, BELT_DRAW_OUT * rrx * st.w),
-      Math.max(6, BELT_DRAW_OUT * rry * st.h), 0, 0, Math.PI * 2);
+      Math.max(6, BELT_DRAW_OUT * rry * st.h), rrot, 0, Math.PI * 2);
     g.ellipse(rcx * st.w, rcy * st.h,
       Math.max(4, BELT_DRAW_IN * rrx * st.w),
-      Math.max(4, BELT_DRAW_IN * rry * st.h), 0, 0, Math.PI * 2, true);
+      Math.max(4, BELT_DRAW_IN * rry * st.h), rrot, 0, Math.PI * 2, true);
     g.fillStyle = 'rgba(43,255,110,.13)';
     g.fill();
     ringPathG(BELT_DRAW_OUT);
@@ -15316,7 +15454,7 @@
       state.corners.map(function(c){
         return c.x.toFixed(4) + ',' + c.y.toFixed(4); }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
     ].join('|');
     if (key !== stadiumCacheKey ||
@@ -20931,7 +21069,7 @@
         return c.x.toFixed(4) + ',' + c.y.toFixed(4);
       }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
       ].join('|');
     if (pixelMapCache && pixelMapKey === key) return pixelMapCache;
@@ -21222,19 +21360,15 @@
     /* Green gear-rail geometry (stage fractions, robust percentiles
        so a green bey / reflection speck cannot stretch the ring). */
     var green = null;
-    var areaK = (W * H) / 36864;
-    if (greenPts.length >= 90 * areaK){
+    /* Short-side area scaling: wide 19.5:9 landscape screens have empty
+       table margins left & right; normalizing by min(W,H)^2 keeps green
+       rail thresholds identical between portrait and landscape. */
+    var minDim = Math.min(W, H);
+    var areaK = Math.max(0.25, (minDim * minDim * 1.33) / 36864);
+    if (greenPts.length >= 65 * areaK){
       var gxs = greenPts.map(function(q){ return q.x; }).sort(function(a,b){ return a-b; });
       var gys = greenPts.map(function(q){ return q.y; }).sort(function(a,b){ return a-b; });
       function pct(arr, q){ return arr[clamp(Math.floor(q * arr.length), 0, arr.length - 1)]; }
-      /* 45th: the 1.5/98.5 percentiles of green x sat well inside
-         the rail sides (most green pixels are on the top/bottom
-         arcs), so the fitted ring came out ~25% too narrow and
-         floated inside the green rail. Fit an ellipse to ALL
-         green pixels instead: the rail band is scoring r
-         0.705-0.795, so green pixels should sit at normalised
-         radius ~0.75 of the fitted ring. Robust coordinate
-         descent on (cx, cy, rx, ry) against that target. */
       var gx0 = pct(gxs, 0.002), gx1 = pct(gxs, 0.998);
       var gy0 = pct(gys, 0.002), gy1 = pct(gys, 0.998);
       var fit = { cx:(gx0 + gx1) / 2, cy:(gy0 + gy1) / 2,
@@ -21244,9 +21378,6 @@
       var sample = [];
       for (var gi = 0; gi < greenPts.length; gi += stride)
         sample.push(greenPts[gi]);
-      /* Greenness-weighted, then trimmed and refitted: stray
-         green (logo text, reflections, a green bey) otherwise
-         drags the centre off the rail (45th frame test). */
       function runFit(pts, f0){
         function fitCost(f){
           var sum = 0, tw = 0;
@@ -21272,7 +21403,7 @@
               var trial = { cx:f.cx, cy:f.cy, rx:f.rx, ry:f.ry };
               trial[keys[ki]] += dir * steps[ki];
               if (trial.rx < 0.05 || trial.ry < 0.05 ||
-                  trial.rx > 0.55 || trial.ry > 0.55) continue;
+                  trial.rx > 0.62 || trial.ry > 0.62) continue;
               var c = fitCost(trial);
               if (c < best){ f = trial; best = c; }
             }
@@ -21297,31 +21428,20 @@
       sample.forEach(function(q){
         var dx = (q.x - fit.cx) / fit.rx, dy = (q.y - fit.cy) / fit.ry;
         var r = Math.sqrt(dx * dx + dy * dy);
-        if (r >= 0.60 && r <= 0.90) inBand++;
+        if (r >= 0.58 && r <= 0.92) inBand++;
       });
       var coverage = sample.length ? inBand / sample.length : 0;
       var ghx = fit.rx * 0.795;
-      if (ghx > 0.07 && ghx < 0.44 && fit.ry * 1.59 > 0.05){
+      if (ghx > 0.06 && ghx < 0.50 && fit.ry * 1.59 > 0.05){
         green = { cx:fit.cx, top:fit.cy - fit.ry * 0.795,
                   bottom:fit.cy + fit.ry * 0.795, hx:ghx,
                   ellipse:fit, coverage:coverage,
                   fitErr:Math.sqrt(bestCost),
                   count:greenPts.length,
-                  quality: clamp(greenPts.length / (650 * areaK), 0, 1) *
-                    clamp(coverage / 0.8, 0.3, 1) };
+                  quality: clamp(greenPts.length / (520 * areaK), 0, 1) *
+                    clamp(coverage / 0.75, 0.35, 1) };
       }
     }
-    /* 46th: square synthesised from the green rail alone, sized
-       from this session's hand-fitted frame (manual is correct):
-       half-width = green half-width / 0.68, top margin 0.40x and
-       bottom margin 0.62x the green half-height (exits + cover
-       lip below), far edge 0.80x the near edge. That lands within
-       ~0.02 of the manual corners and is near-square in pixels
-       (ratio ~1.25, mild trapezoid) while covering the whole
-       plastic cover. When the green ellipse is clear this IS the
-       auto square — rim Hough picked the black tray's left edge
-       and an inner right edge and shifted the square left, and
-       skipping Hough also keeps fps up while searching. */
     function greenSquare(g){
       var halfW = clamp(g.hx / 0.68, 0.14, 0.50);
       var gHalfH = Math.max((g.bottom - g.top) / 2, 0.05);
@@ -21335,11 +21455,11 @@
         { x:clamp(g.cx - halfW, -0.02, 1.02), y:clamp(botY, -0.02, 1.02) }
       ];
     }
-    if (green && green.coverage >= 0.65 && green.fitErr <= 0.09 &&
-        green.quality > 0.45){
+    if (green && green.coverage >= 0.52 && green.fitErr <= 0.11 &&
+        green.quality > 0.28){
       return { corners:greenSquare(green),
         confidence:clamp(0.56 + 0.34 * green.quality *
-          green.coverage, 0, 0.88),
+          green.coverage, 0, 0.90),
         green:green, source:'綠軌（近正方形包膠蓋）' };
     }
     var compactLand = isCompactLandscape();
@@ -21455,55 +21575,90 @@
      is not clearly visible (player then aligns the marker by eye). */
   function detectCatEar(cap, allowFlip){
     if (!cap || !cap.green) return null;
-    var map = stadiumPixelMap(cap);
-    var bins = new Array(36).fill(0);
+    /* Sample green pixels relative to the fitted green rail ellipse (screen-aligned),
+       so inward cat-ear protrusion is measured accurately in both portrait & landscape. */
+    var s = stageSize();
+    var sw = Math.max(1, s.w || 393), sh = Math.max(1, s.h || 700);
+    var curR = clampRailStage(state.railStage);
+    var curSwap = (curR.rot % 180) === 90;
+    var scrRx = Math.max(0.08, curSwap ? (curR.ry * sh) / sw : curR.rx);
+    var scrRy = Math.max(0.08, curSwap ? (curR.rx * sw) / sh : curR.ry);
+    var scrCx = curR.cx, scrCy = curR.cy;
+
+    var W = cap.W, H = cap.H;
+    var digitalZoom = state.zoomMode === 'digital' ? state.zoom : 1;
+    var cropL = (1 - 1 / digitalZoom) / 2;
     var greenPts = [];
-    for (var i = 0; i < cap.W * cap.H; i++){
-      if (!map.mask[i] || cap.green[i] < 28) continue;
-      var nx = map.nx[i], ny = map.ny[i];
-      var r = Math.hypot(nx, ny);
-      if (r < 0.48 || r > 0.98) continue;
-      greenPts.push({ nx:nx, ny:ny, w:cap.green[i] });
-      var deg = Math.atan2(ny, nx) * 180 / Math.PI;
-      bins[Math.floor(((deg + 180) % 360) / 10)] += cap.green[i];
-    }
-    var areaK = (cap.W * cap.H) / 36864; /* vs old 144x256 */
-    if (greenPts.length < 90 * areaK) return null;
-    /* Largest low-green 70-degree window = front exit gap. */
-    var bestGap = null;
-    for (var b0 = 0; b0 < 36; b0++){
-      var sum = 0, opp = 0;
-      for (var k = 0; k < 7; k++){
-        sum += bins[(b0 + k) % 36];
-        opp += bins[(b0 + 18 + k) % 36];
+    for (var y = 1; y < H - 1; y++){
+      for (var x = 1; x < W - 1; x++){
+        var idx = y * W + x;
+        var gv = cap.green[idx];
+        if (gv < 26) continue;
+        var u = cropL + ((x + 0.5) / W) / digitalZoom;
+        var v = cropL + ((y + 0.5) / H) / digitalZoom;
+        var p = videoNormToStage(u, v);
+        var nx = (p.x / sw - scrCx) / scrRx;
+        var ny = (p.y / sh - scrCy) / scrRy;
+        var r = Math.hypot(nx, ny);
+        if (r < 0.30 || r > 1.05) continue;
+        greenPts.push({ nx:nx, ny:ny, r:r, w:gv });
       }
-      if (!bestGap || sum < bestGap.sum)
-        bestGap = { start:b0, sum:sum, opp:opp };
     }
-    var gapCenter = ((bestGap.start + 3) * 10 + 5) - 180; /* degrees */
-    if (gapCenter > 180) gapCenter -= 360;
-    var gapContrast = bestGap.opp > 0
-      ? clamp(1 - bestGap.sum / bestGap.opp, 0, 1) : 0;
-    var kRot = Math.round((gapCenter - 90) / 90);
-    if (kRot > 2) kRot -= 4;
-    if (kRot < -2) kRot += 4;
-    /* Never rotate the corner order from the green gap: glare or
-       the cover can hide one arc and fake a side gap, and the
-       rotation then persisted under the manual lock, turning
-       every front/upper judgement 90 degrees while the square
-       looked right (latest diagnostic: BL/TL/TR/BR, detection
-       all wrong). Screen geometry owns orientation (cat-ear top,
-       exits bottom, as framed); a strong off-front gap only
-       lowers trust in this notch read. */
-    if (kRot !== 0 && gapContrast >= 0.45) return null;
-    /* Notch: symmetry axis of green in the upper band. */
-    var band = greenPts.filter(function(pt){
-      return pt.ny < -0.42 && pt.ny > -0.98 && Math.abs(pt.nx) < 0.48;
+    var minDim = Math.min(W, H);
+    var areaK = Math.max(0.25, (minDim * minDim * 1.33) / 36864);
+    if (greenPts.length < 60 * areaK) return null;
+
+    /* Score all 4 cardinal directions (0=↑, 90=→, 180=↓, 270=←) for the
+       distinctive BX-10 cat-ear tongue: a thick lime-green bulge protruding
+       INWARD toward the white bowl centre (r = 0.35..0.72) along its axis. */
+    var dirScores = [0, 90, 180, 270].map(function(deg){
+      var rad = -deg * Math.PI / 180;
+      var cs = Math.cos(rad), sn = Math.sin(rad);
+      var inwardMass = 0, bandMass = 0, inwardCnt = 0;
+      for (var i = 0; i < greenPts.length; i++){
+        var pt = greenPts[i];
+        var rxp = pt.nx * cs - pt.ny * sn;
+        var ryp = pt.nx * sn + pt.ny * cs;
+        /* Narrow wedge around the cat-ear axis (top in rotated frame: ryp < 0, |rxp| < 0.24) */
+        if (ryp < -0.32 && ryp > -0.96 && Math.abs(rxp) < 0.24){
+          bandMass += pt.w;
+          if (pt.r < 0.72 && Math.abs(rxp) < 0.16){
+            /* Strongly reward deeper inward protrusion toward the bowl center */
+            inwardMass += pt.w * (0.76 - pt.r) * 4.5;
+            inwardCnt++;
+          }
+        }
+      }
+      return { deg: deg, score: inwardMass * 3.0 + bandMass * 0.12, inward: inwardMass, cnt: inwardCnt };
     });
-    if (band.length < 35 * areaK) return null;
-    var sw = 0, sx = 0;
-    band.forEach(function(pt){ sw += pt.w; sx += pt.w * pt.nx; });
-    var cx = clamp(sx / sw, -0.35, 0.35);
+    dirScores.sort(function(a, b){ return b.score - a.score; });
+    var bestDir = dirScores[0], secondDir = dirScores[1];
+    var dirContrast = bestDir.score > 0
+      ? clamp((bestDir.score - secondDir.score) / bestDir.score, 0, 1) : 0;
+    var detectedRot = (bestDir.inward > 0 && dirContrast >= 0.18)
+      ? bestDir.deg
+      : ((state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0);
+
+    /* Rotate green points by -detectedRot into candidate cat-ear-up frame */
+    var rad = -detectedRot * Math.PI / 180;
+    var cs = Math.cos(rad), sn = Math.sin(rad);
+    var rotPts = greenPts.map(function(pt){
+      return {
+        nx: pt.nx * cs - pt.ny * sn,
+        ny: pt.nx * sn + pt.ny * cs,
+        r: pt.r,
+        w: pt.w
+      };
+    });
+
+    /* Notch: symmetry axis of green in the upper band of the rotated frame. */
+    var band = rotPts.filter(function(pt){
+      return pt.ny < -0.38 && pt.ny > -1.02 && Math.abs(pt.nx) < 0.45;
+    });
+    if (band.length < 20 * areaK) return null;
+    var swW = 0, sx = 0;
+    band.forEach(function(pt){ swW += pt.w; sx += pt.w * pt.nx; });
+    var cx = clamp(sx / swW, -0.30, 0.30);
     var left = 0, right = 0;
     band.forEach(function(pt){
       if (Math.abs(pt.nx - cx) < 0.06) return;
@@ -21512,21 +21667,29 @@
     var balance = (left + right) > 0
       ? 1 - Math.abs(left - right) / (left + right) : 0;
     /* Notch depth: median ny of green on the axis itself. */
-    var axisNy = greenPts.filter(function(pt){
-      return Math.abs(pt.nx - cx) < 0.07 && pt.ny < -0.5 && pt.ny > -0.98;
+    var axisNy = rotPts.filter(function(pt){
+      return Math.abs(pt.nx - cx) < 0.09 && pt.ny < -0.40 && pt.ny > -1.00;
     }).map(function(pt){ return pt.ny; }).sort(function(a, b){ return a - b; });
     var notchNy = axisNy.length >= 3
-      ? clamp(axisNy[Math.floor(axisNy.length / 2)], -0.88, -0.58)
+      ? clamp(axisNy[Math.floor(axisNy.length / 2)], -0.86, -0.58)
       : CAT_EAR_N.ny;
     var confidence = clamp(
-      0.35 * clamp(greenPts.length / (500 * areaK), 0, 1) +
-      0.30 * balance + 0.35 * gapContrast, 0, 1);
-    if (Math.abs(cx) > 0.28) confidence *= 0.6;
-    var pp = rawToPx({ nx:cx, ny:notchNy }), ss = stageSize();
+      0.32 * clamp(greenPts.length / (420 * areaK), 0, 1) +
+      0.28 * balance + 0.40 * clamp(dirContrast / 0.55, 0, 1), 0, 1);
+    if (Math.abs(cx) > 0.26) confidence *= 0.7;
+
+    /* Map detected notch back to screen stage fraction */
+    var radBack = detectedRot * Math.PI / 180;
+    var cb = Math.cos(radBack), sb = Math.sin(radBack);
+    var outNx = cx * cb - notchNy * sb;
+    var outNy = cx * sb + notchNy * cb;
     return {
-      x:pp.x / ss.w, y:pp.y / ss.h, nx:cx, ny:notchNy,
-      confidence:confidence, flipped:false,
-      greenCount:greenPts.length
+      x: clamp(scrCx + outNx * scrRx, 0.02, 0.98),
+      y: clamp(scrCy + outNy * scrRy, 0.02, 0.98),
+      nx: cx, ny: notchNy,
+      rot: detectedRot, dirContrast: dirContrast,
+      confidence: confidence, flipped: detectedRot !== 0,
+      greenCount: greenPts.length
     };
   }
   function applyAutoAlign(result, confirmed){
@@ -21580,18 +21743,16 @@
        oblique tilt, centre anchored so the ring top hugs the
        cat-ear arc. Manual dragging afterwards still overrides. */
     if (!lock.rail && result.green && result.green.ellipse &&
-        result.confidence >= 0.42 && result.green.coverage >= 0.45){
-      /* Ring hugs the green accel rail itself: the ellipse was
-         fitted to the green pixels, so its r=0.705-0.795 band IS
-         the drawn rail band. No bbox/tilt guessing. */
+        result.confidence >= 0.42 && result.green.coverage >= 0.42){
       var ef = result.green.ellipse;
-      setRailStage({ cx:ef.cx, cy:ef.cy,
-                     rx:clamp(ef.rx, 0.12, 0.50),
-                     ry:clamp(ef.ry, 0.08, 0.50) });
+      var keepRot = (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0;
+      setRailStage(railStageFromScreenEllipse(
+        ef.cx, ef.cy, clamp(ef.rx, 0.08, 0.62), clamp(ef.ry, 0.08, 0.62), keepRot
+      ));
       state.railFit = { coverage:result.green.coverage,
         fitErr:result.green.fitErr, greenCount:result.green.count,
         source:'green-ellipse' };
-    } else if (!lock.rail && result.green && result.confidence >= 0.5){
+    } else if (!lock.rail && result.green && result.confidence >= 0.46){
       var stg = stageSize();
       var cs = state.corners;
       var quadWpx = ((Math.hypot(cs[1].x-cs[0].x, (cs[1].y-cs[0].y)*stg.h/stg.w) +
@@ -21599,14 +21760,15 @@
       var quadHpx = ((Math.hypot((cs[3].x-cs[0].x)*stg.w/stg.h, cs[3].y-cs[0].y) +
                       Math.hypot((cs[2].x-cs[1].x)*stg.w/stg.h, cs[2].y-cs[1].y)) / 2) * stg.h;
       var tiltRatio = clamp(quadHpx / Math.max(quadWpx, 1), 0.35, 1.0);
-      var railRx = clamp(result.green.hx / 0.795, 0.12, 0.50);
+      var railRx = clamp(result.green.hx / 0.795, 0.08, 0.62);
       var railRy = clamp(Math.max(
         railRx * (stg.w / Math.max(stg.h, 1)) * tiltRatio,
         ((result.green.bottom - result.green.top) / 2) / 0.795),
-        0.08, 0.50);
-      setRailStage({ cx:result.green.cx,
-                     cy:(result.green.top + result.green.bottom) / 2,
-                     rx:railRx, ry:railRy });
+        0.08, 0.62);
+      var keepRotB = (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0;
+      setRailStage(railStageFromScreenEllipse(
+        result.green.cx, (result.green.top + result.green.bottom) / 2, railRx, railRy, keepRotB
+      ));
       state.railFit = { coverage:result.green.coverage || null,
         fitErr:result.green.fitErr || null,
         greenCount:result.green.count, source:'green-bbox' };
@@ -21628,30 +21790,42 @@
     autoAlignLastCap = null;
     if (best && best.confidence >= 0.42){
       applyAutoAlign(best, false);
-      /* Corners alone are not enough: find the green rail's cat-ear
-         notch to fix orientation and anchor the upper half. */
+      /* Detect cat-ear notch AND its 4-way orientation (0/90/180/270) from the
+         real green rail exit gap — rotates ONLY green belt + orange square,
+         never rotates the camera video! */
       var cat = cap ? detectCatEar(cap, !manualLock().square) : null;
-      var catOk = !!(cat && cat.confidence >= 0.34);
+      var catOk = !!(cat && cat.confidence >= 0.30);
       if (catOk){
         state.catEarConfidence = cat.confidence;
         state.catEarSource = 'auto';
-        /* Cat-ear-driven alignment: cat-ear is always at the front/top in
-           both portrait & landscape. Anchor the green acceleration belt so
-           the detected cat-ear lands squarely on scoring (0, -0.75), then
-           derive the outer orange square symmetrically around it. */
-        var rr0 = clampRailStage(state.railStage);
-        var scx = (cat.x - rr0.cx) / Math.max(rr0.rx, 0.01);
-        var scy = (cat.y - rr0.cy) / Math.max(rr0.ry, 0.01);
-        if (!manualLock().rail &&
-            Math.abs(scx) < 0.45 && scy > -1.25 && scy < -0.35){
-          var dxN = clamp(scx * rr0.rx, -0.08, 0.08);
-          var dyN = clamp((scy + 0.75) * rr0.ry, -0.08, 0.08);
-          setRailStage({ cx: rr0.cx + dxN, cy: rr0.cy + dyN, rx: rr0.rx, ry: rr0.ry });
-          if (state.railFit) state.railFit.notchShift = { dx: dxN, dy: dyN };
+        var detRot = isFinite(cat.rot) ? cat.rot : (state.railStage.rot || 0);
+        if (!manualLock().rail){
+          var efBest = best.green && best.green.ellipse;
+          var sNow = stageSize();
+          var swN = Math.max(1, sNow.w || 393), shN = Math.max(1, sNow.h || 700);
+          var curR = clampRailStage(state.railStage);
+          var curSwap = (curR.rot % 180) === 90;
+          var scrRx = efBest ? clamp(efBest.rx, 0.08, 0.62) : (curSwap ? (curR.ry * shN) / swN : curR.rx);
+          var scrRy = efBest ? clamp(efBest.ry, 0.08, 0.62) : (curSwap ? (curR.rx * swN) / shN : curR.ry);
+          var scrCx = efBest ? efBest.cx : curR.cx;
+          var scrCy = efBest ? efBest.cy : curR.cy;
+          /* Apply detected 4-way rotation while preserving true screen width & height */
+          var nextRail = railStageFromScreenEllipse(scrCx, scrCy, scrRx, scrRy, detRot);
+          setRailStage(nextRail);
+          /* Gently anchor centre so detected cat-ear sits cleanly on CAT_EAR_N (0, -0.75) */
+          var expPx = catEarPx();
+          var dxN = clamp(cat.x - expPx.x / swN, -0.07, 0.07);
+          var dyN = clamp(cat.y - expPx.y / shN, -0.07, 0.07);
+          setRailStage(clampRailStage({
+            cx: nextRail.cx + dxN, cy: nextRail.cy + dyN,
+            rx: nextRail.rx, ry: nextRail.ry, rot: detRot
+          }));
+          if (state.railFit) state.railFit.notchShift = { dx: dxN, dy: dyN, rot: detRot };
         }
         if (!manualLock().square && !isRailAspectDistorted(state.railStage)){
           state.corners = squareFromCatEarAndRail(state.railStage);
         }
+        if (typeof syncRotOverlayBtn === 'function') syncRotOverlayBtn();
       } else if (!manualLock().square && best.green && best.green.ellipse &&
                  best.green.coverage >= 0.45 && !isRailAspectDistorted(state.railStage)){
         state.corners = squareFromCatEarAndRail(state.railStage);
@@ -24140,7 +24314,7 @@
         return c.x.toFixed(4) + ',' + c.y.toFixed(4);
       }).join(';'),
       [state.railStage.cx, state.railStage.cy,
-       state.railStage.rx, state.railStage.ry]
+       state.railStage.rx, state.railStage.ry, state.railStage.rot || 0]
         .map(function(v){ return v.toFixed(4); }).join(',')
     ].join('|');
   }
@@ -24150,7 +24324,7 @@
       corners: state.corners.map(function(c){
         return { x:c.x, y:c.y }; }),
       railStage: { cx:state.railStage.cx, cy:state.railStage.cy,
-        rx:state.railStage.rx, ry:state.railStage.ry },
+        rx:state.railStage.rx, ry:state.railStage.ry, rot:state.railStage.rot || 0 },
       stageW:s.w, stageH:s.h,
       videoRotated:!!state.videoRotated,
       landscapeFlip:!!state.landscapeFlip, _H:null
@@ -27372,7 +27546,7 @@
         c.beginPath();
         c.ellipse(up.rail.cx * w, up.rail.cy * h,
           Math.max(4, rad * up.rail.rx * w),
-          Math.max(4, rad * up.rail.ry * h), 0, 0, Math.PI * 2);
+          Math.max(4, rad * up.rail.ry * h), (up.rail.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
         c.strokeStyle = ri === 1
           ? 'rgba(53,224,101,.95)' : 'rgba(185,255,210,.45)';
         c.lineWidth = ri === 0 ? 2.6 : 1.8; c.stroke();
@@ -30484,6 +30658,12 @@
     lastForced = state.forcedLandscape;
     var s = stageSize();
     if (land !== lastLandscape){
+      state.orientPref = land ? 'landscape' : 'portrait';
+      try { window.localStorage.setItem('bey-orient-pref', state.orientPref); } catch(e){}
+      syncOrientUi();
+      /* Landscape phones have ~390px height: auto-collapse the black control card
+         so the full stadium stays unobstructed for auto-detect and tracking. */
+      if (land) setCardHidden(true);
       /* Rotating changes the camera view: recentre the frame for the new
          orientation and require the four corners to be re-confirmed
          before formal scoring (mid-tracking rotation keeps the frame). */
@@ -30491,13 +30671,8 @@
         manualCalibrated = false;
         autoCalibrate();
         if (state.cameraOn && !state.detecting && !state.demoRunning){
-          if (hasManualLearnedFrame() && manualCalibrated){
-            setStadiumStatus('✓ 方格已就緒 — 撳「開始偵測」先倒數同錄影', 'ok');
-            syncMainBtn();
-          } else {
-            setHint('<b>轉咗方向，重新自動搵盤…（對好位後撳「開始」先錄影）</b>');
-            startAutoAlign({ autoStart:false });
-          }
+          setHint('<b>轉咗方向，重新跟貓耳自動搵盤…（只轉框同加速帶，唔轉鏡頭）</b>');
+          startAutoAlign({ autoStart:false, forceUnlock:true });
         }
       } else {
         syncFrameCache();
@@ -31152,7 +31327,7 @@
       if (g.railStage){
         var rr = g.railStage;
         c.beginPath();
-        c.ellipse(rr.cx * vw, rr.cy * vh, Math.max(4, rr.rx * vw), Math.max(4, rr.ry * vh), 0, 0, Math.PI * 2);
+        c.ellipse(rr.cx * vw, rr.cy * vh, Math.max(4, rr.rx * vw), Math.max(4, rr.ry * vh), (rr.rot || 0) * Math.PI / 180, 0, Math.PI * 2);
         c.strokeStyle = 'rgba(53,224,101,0.72)';
         c.lineWidth = Math.max(1.5, vw * 0.003);
         c.stroke();
@@ -31586,6 +31761,34 @@
   /* Sync recording quality/mode button labels from persisted prefs on startup */
   syncLearnUi();
 
+  /* Wire 1-tap overlay-only rotate button (rotates green belt + cat-ear + orange square,
+     NEVER touches camera video) and quick Auto-Align button. */
+  var rotOverlayBtn = document.getElementById('rotOverlayBtn');
+  function syncRotOverlayBtn(){
+    if (!rotOverlayBtn) return;
+    var deg = (state.railStage && isFinite(state.railStage.rot))
+      ? (((Math.round(state.railStage.rot) % 360) + 360) % 360) : 0;
+    var arrow = deg === 90 ? '→' : deg === 180 ? '↓' : deg === 270 ? '←' : '↑';
+    rotOverlayBtn.textContent = '⟳ 轉框：' + arrow;
+    rotOverlayBtn.classList.toggle('toggle-on', deg !== 0);
+  }
+  if (rotOverlayBtn){
+    rotOverlayBtn.addEventListener('click', function(){
+      var curDeg = (state.railStage && isFinite(state.railStage.rot)) ? state.railStage.rot : 0;
+      var nextDeg = (Math.round(curDeg / 90) * 90 + 90) % 360;
+      rotateOverlayTo(nextDeg);
+      var arrow = nextDeg === 90 ? '右 →' : nextDeg === 180 ? '下 ↓' : nextDeg === 270 ? '左 ←' : '上 ↑';
+      setStadiumStatus('已旋轉加速帶＋方格：貓耳向' + arrow + '（鏡頭唔變）', 'ok');
+    });
+    syncRotOverlayBtn();
+  }
+  var quickAutoAlignBtn = document.getElementById('quickAutoAlignBtn');
+  if (quickAutoAlignBtn){
+    quickAutoAlignBtn.addEventListener('click', function(){
+      startAutoAlign({ forceUnlock:true, autoStart:false });
+    });
+  }
+
   /* Lightweight read/test API for automated audit verification */
   window.__beyAudit = {
     computeLearnedBias: computeLearnedBias,
@@ -31596,6 +31799,57 @@
     openFrameFixModal: openFrameFixModal,
     closeFrameFixModal: closeFrameFixModal,
     exportAuditPack: exportAuditPack,
+    rotateOverlayTo: rotateOverlayTo,
+    getRailStage: function(){ return clampRailStage(state.railStage); },
+    getCorners: function(){ return state.corners.map(function(c){ return { x:c.x, y:c.y }; }); },
+    testAutoAlignImage: function(imgEl){
+      var vw = imgEl.naturalWidth || imgEl.videoWidth || 640;
+      var vh = imgEl.naturalHeight || imgEl.videoHeight || 480;
+      var dims = procDims(vw, vh, 1);
+      var W = dims.W, H = dims.H;
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var cx = cv.getContext('2d');
+      cx.drawImage(imgEl, 0, 0, W, H);
+      var data = cx.getImageData(0, 0, W, H).data;
+      var gray = new Uint8Array(W * H), color = new Uint8Array(W * H * 3), green = new Uint8Array(W * H);
+      for (var i = 0; i < W * H; i++){
+        var r = data[i*4], g = data[i*4+1], b = data[i*4+2];
+        gray[i] = (r * 77 + g * 150 + b * 29) >> 8;
+        color[i*3] = r; color[i*3+1] = g; color[i*3+2] = b;
+        green[i] = (g > 70) ? Math.max(0, Math.min(g - r, g - b)) : 0;
+      }
+      var cap = { gray:gray, color:color, green:green, W:W, H:H };
+      /* Temporarily inject video dimensions for videoNormToStage */
+      var origW = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoWidth');
+      var origH = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoHeight');
+      Object.defineProperty(video, 'videoWidth', { value:vw, configurable:true });
+      Object.defineProperty(video, 'videoHeight', { value:vh, configurable:true });
+      try {
+        var res = attemptAutoAlign(cap);
+        var cat = null;
+        if (res){
+          autoAlignBest = res;
+          autoAlignLastCap = cap;
+          autoAlignAutoStart = false;
+          if (!learned.manualLocks) learned.manualLocks = {};
+          learned.manualLocks[state.orientPref] = { square:false, rail:false };
+          finishAutoAlign();
+          cat = detectCatEar(cap, true);
+        }
+        return {
+          res: res ? { confidence: res.confidence, source: res.source, green: res.green ? { cx:res.green.cx, coverage:res.green.coverage, quality:res.green.quality, fitErr:res.green.fitErr, count:res.green.count } : null } : null,
+          cat: cat,
+          railStage: clampRailStage(state.railStage),
+          corners: state.corners,
+          videoRotated: !!state.videoRotated,
+          forcedLandscape: !!state.forcedLandscape
+        };
+      } finally {
+        delete video.videoWidth; delete video.videoHeight;
+        if (origW) Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', origW);
+        if (origH) Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', origH);
+      }
+    },
     getRecPrefs: function(){ return { quality:recPrefs.quality, rawMode:!!recPrefs.rawMode, fps:RECORD_FPS, bitrate:RECORD_BITRATE }; }
   };
   window.__beyLastReportRec = function(){ return (lastReportRecs && lastReportRecs[0]) || null; };
