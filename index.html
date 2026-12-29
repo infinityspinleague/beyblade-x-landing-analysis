@@ -5324,17 +5324,20 @@
          the kink alone must be sharp. */
       if (cos > (shadowEvidence ? 0.88 : 0.75) && !speedDrop)
         continue;
+      /* Downward plunge from upper launcher hover into mid/lower bowl
+         (22-correction study: median true touchdown sits ~0.42 lower than
+         upper frozen anchor, matching the bounce/direction-inflection apex). */
+      var downwardPlunge = (apex.ny - s0.ny) >= 0.14 &&
+        (ivy / Math.max(il, 0.001)) >= 0.45;
       var airborne = radiusOf(s0) >= radiusOf(apex) + 0.10 ||
-        !onStadiumSurface(s0) || shadowBefore >= 0.28 ||
-        spreadBefore >= 0.36;
+        downwardPlunge || !onStadiumSurface(s0) ||
+        shadowBefore >= 0.28 || spreadBefore >= 0.36;
       if (!airborne) continue;
-      if (!shadowEvidence && cos > 0.35 && !speedDrop) continue;
-      /* Kink-only (no separable shadow): only an entry from
-         past/near the rim may move the pin to the bounce —
-         otherwise a later reversal would override the first
-         measured on-disc point (measured-first rule). */
+      if (!shadowEvidence && cos > (downwardPlunge ? 0.48 : 0.35) && !speedDrop)
+        continue;
       if (!shadowEvidence && onStadiumSurface(s0) &&
-          radiusOf(s0) < 0.85) continue;
+          radiusOf(s0) < 0.85 &&
+          !(downwardPlunge && (cos <= 0.48 || speedDrop))) continue;
       /* Rebound: separation grows again shortly after touch
          （彈起再分開）, then surface travel continues. */
       var rebound = false;
@@ -5351,15 +5354,16 @@
           after.ny - apex.ny) < 0.14) continue;
       var score = (1 - cos) +
         Math.max(0, 1 - outSpd / Math.max(inSpd, 0.001)) * 0.6 +
-        (shadowEvidence ? 0.8 : 0) + (rebound ? 0.5 : 0);
+        (shadowEvidence ? 0.8 : 0) + (rebound ? 0.5 : 0) +
+        (downwardPlunge ? 0.35 : 0);
       var corrPt = shadowDirectionCorrect(apex.nx, apex.ny,
         sepApex.shadow);
       if (!best || score > best.kinkScore + 0.08)
         best = { index:i, nx:corrPt.nx, ny:corrPt.ny,
           shadowCorr:corrPt.corr,
           ox:apex.ox, oy:apex.oy, source:'bounce-touch',
-          skipped:i, est:!shadowEvidence, heldSec:0,
-          contactT:relT, kinkCos:cos, kinkScore:score,
+          skipped:i, est:!(shadowEvidence || (downwardPlunge && cos <= 0.35)),
+          heldSec:0, contactT:relT, kinkCos:cos, kinkScore:score,
           shadowBefore:shadowBefore, shadowAt:shadowAt,
           rebound:rebound };
     }
@@ -5374,19 +5378,16 @@
         s0.landSource === 'bounce-touch' ||
         s0.landSource === 'pre-rail-backtrack' ||
         s0.landSource === 'surface-clamp') return null;
-    /* Held-in-launcher head overrides even a locked pin: that
-       lock was taken while still attached （未脫離已經計落）.
-       Same for an airborne approach: that lock was taken while
-       still flying in from over the belt. */
+    /* Priority order (22-correction study):
+       1. Trim held-in-launcher head
+       2. Prioritize 3D bounce / direction-inflection touchdown OVER any
+          early upper frozen first-sighting anchor (even if landLocked)
+       3. Outer airborne approach inflection */
     var held = heldLauncherRelease(samples);
-    var approach = held ? null : airborneApproachLanding(samples);
-    if (approach) return approach;
-    /* Bounce touchdown: shadow separation narrows + kink.
-       After the outer-approach rule, before the generic chain,
-       so a centre/upper drop that bounces pins the bounce
-       apex instead of an earlier airborne/shadow sighting. */
     var bounce = held ? null : bounceTouchLanding(samples);
     if (bounce) return bounce;
+    var approach = held ? null : airborneApproachLanding(samples);
+    if (approach) return approach;
     if (s0.landLocked && onStadiumSurface(s0) && !held)
       return null;
     function stepOk(a, b, relaxed){
@@ -13537,10 +13538,10 @@
     var prevRail = state.railStage;
     state.railStage = rr;
     var localQuad = [
-      { nx: -1.04, ny: -1.12 },
-      { nx:  1.04, ny: -1.12 },
-      { nx:  1.16, ny:  1.18 },
-      { nx: -1.16, ny:  1.18 }
+      { nx: -0.98, ny: -1.14 },
+      { nx:  0.98, ny: -1.14 },
+      { nx:  1.17, ny:  1.28 },
+      { nx: -1.17, ny:  1.28 }
     ];
     var pts = localQuad.map(function(p){
       var px = toPx(p);
@@ -14371,7 +14372,9 @@
   function drawStadium(e){
     var cam = state.cameraOn;
     var aligned = state.alignmentConfirmed || state.demoRunning;
-    var frameColor = aligned ? '#2BD97F' : '#FFB020';
+    /* Outer square is ALWAYS orange (#FF8A1E): solid = aligned, dashed = not.
+       Never turn green (#2BD97F), which caused the square-disappeared bug. */
+    var frameColor = '#FF8A1E';
     var railMode = state.editLayer === 'rail';
     var trackingDraw = state.detecting && detectPhase === 'tracking';
     /* Second recording: eight text labels covered the stadium.
@@ -15342,7 +15345,7 @@
     g.setLineDash(alignedG ? [] : [11,7]);
     g.stroke();
     squarePathG();
-    g.strokeStyle = alignedG ? '#2BD97F' : '#FF8A1E';
+    g.strokeStyle = '#FF8A1E';
     g.lineWidth = 2.4;
     g.stroke();
     g.setLineDash([]);
@@ -15357,7 +15360,7 @@
       g.lineTo(cx, cy + sy * 24);
       g.stroke();
     });
-    g.strokeStyle = alignedG ? '#2BD97F' : '#FF8A1E'; g.lineWidth = 3.4;
+    g.strokeStyle = '#FF8A1E'; g.lineWidth = 3.4;
     corners.forEach(function(c){
       var cx = clamp(c.x, 0.01, 0.99) * st.w;
       var cy = clamp(c.y, 0.01, 0.99) * st.h;
@@ -15983,10 +15986,10 @@
     var shareQHi = qHi / win.length;
     var shareBorder = borderHi / win.length;
     if (!cameraMoving){
-      var globalPan = shareBorder >= 0.72 || meanM > 0.28;
-      if (globalPan && ((meanM > 0.055 && shareHi >= 0.70) ||
-          (meanM > 0.035 && meanB > 0.50 && shareHi >= 0.70) ||
-          meanM > 0.28)){
+      var globalPan = shareBorder >= 0.50 || meanM > 0.18;
+      if (globalPan && ((meanM > 0.036 && shareHi >= 0.60) ||
+          (meanM > 0.022 && meanB > 0.40 && shareHi >= 0.60) ||
+          meanM > 0.18)){
         cameraMoving = true;
         cameraMotionSince = now;
         diagEvent('camera-motion-start',
@@ -15994,9 +15997,9 @@
           ' meanBase ' + meanB.toFixed(3) +
           ' qShare ' + shareQHi.toFixed(2) +
           ' bShare ' + shareBorder.toFixed(2));
-        setHint('<b>鏡頭移動中。</b>稍停一下——2.5 秒後會自動繼續追蹤。');
+        setHint('<b>鏡頭移動中，暫停校準／起軌／加速計數。</b>停定手機、盤放返入橙色方格，畫面一定落嚟會即刻自動繼續。');
       }
-    } else if (meanM < 0.045 || (shareBorder < 0.45 && meanM < 0.14) || (now - cameraMotionSince) > 2500){
+    } else if (meanM < 0.028 || (shareBorder < 0.32 && meanM < 0.08)){
       cameraMoving = false;
       cameraMotionEndedAt = now;
       diagEvent('camera-motion-end',
@@ -21842,16 +21845,16 @@
       setStatus(best.manualKept ? '手動方格為準'
         : confirmed ? '已跟貓耳自動對準' : '方格已貼盤（未確認）', 'on');
       setStadiumStatus(best.manualKept
-        ? '✓ 手動方格為準，包晒膠蓋 — 想跟貓耳重新對準可直接再撳「◎ 自動搵盤」'
+        ? '✓ 手動方格已鎖定為準（唔會被自動覆蓋）— 想重新自動搵請先撳「⟲ 方格／⟲ 軌道圈」'
         : confirmed
         ? '✓ 已跟貓耳＋綠軌自動對準 信心 ' + pct + '%（' +
           (best.source || '綠軌貓耳') + '）'
         : '方格已貼近個盤 信心 ' + pct + '%，唔貼撳「撳四角」',
         confirmed ? 'ok' : 'scan');
       setHint(best.manualKept
-        ? '<b>手動位置係準嘅。</b>想跟貓耳重新自動對齊，直接撳「◎ 自動搵盤」就得。'
+        ? '<b>手動位置係準確參考，已鎖定記住，自動唔會覆蓋或縮細佢。</b>想俾自動重新搵，請先撳「⟲ 方格」或「⟲ 軌道圈」重置解鎖。'
         : confirmed
-        ? '<b>已根據貓耳凹位同綠軌自動對準成個盤（信心 ' + pct + '%）。</b>' +
+        ? '<b>已根據貓耳凹位同綠軌自動對準成個盤連膠蓋（信心 ' + pct + '%）。</b>' +
           '<b>撳「開始偵測」就會倒數、高幀率錄影同追蹤</b>；唔貼可先「撳四角」微調。'
         : '<b>方格已貼近個盤（信心 ' + pct + '%），但未夠肯定。</b>' +
           '可以直接開始；想準啲撳「撳四角」逐個撳盤四角修正。');
@@ -21894,8 +21897,6 @@
       autoAlignLastCorners = result.corners;
       if (!autoAlignBest || result.confidence > autoAlignBest.confidence)
         autoAlignBest = result;
-      /* Confident and stable across frames: snap and confirm now,
-         no waiting for the deadline, no dragging needed. */
       setStadiumStatus('◎ 搵緊個盤…盤邊＋綠軌＋貓耳 信心 ' +
         Math.round(result.confidence * 100) + '%', 'scan');
       if ((result.confidence >= 0.55 && autoAlignStable >= 2) ||
@@ -21904,16 +21905,11 @@
         finishAutoAlign();
         return;
       }
-      /* Show the live best guess so the user sees it homing in. */
       if (result.confidence >= 0.42){
         applyAutoAlign(result, false);
       } else {
         draw();
       }
-      /* Decent guess after ~1.6 s: snap + start now instead of
-         holding the user in idle until the deadline (43rd idle
-         sat long before armed). Unconfirmed is shown as such;
-         tap-corners can still correct it. */
       if (nowMs - autoAlignStartedAt > 900 &&
           autoAlignBest && autoAlignBest.confidence >= 0.50){
         finishAutoAlign();
@@ -21928,19 +21924,12 @@
     if (state.detecting && detectPhase === 'tracking') return;
     if (!state.cameraOn){ openCamera(); return; }
     if (state.detecting) stopDetection(false);
-    if (opts.forceUnlock){
-      if (!learned.manualLocks) learned.manualLocks = {};
-      learned.manualLocks[state.orientPref] = { square:false, rail:false };
-      try { saveLearned(); } catch(e){}
-    }
     beginGeometryEdit('自動搵盤貼合', true);
     tapCornerMode = false; tapCornerPts = [];
     if (tapCornersBtn) tapCornersBtn.classList.remove('attn');
     autoAlignPending = true;
     autoAlignAutoStart = opts.autoStart !== false;
     autoAlignStartedAt = performance.now();
-    /* 43rd: user waited and the stadium was not found at first —
-       search fast and fail fast to tap-corners, never a 5 s stare. */
     autoAlignDeadline = autoAlignStartedAt + 2200;
     autoAlignBest = null; autoAlignLastCorners = null; autoAlignStable = 0;
     autoAlignLastAt = 0;
@@ -21950,18 +21939,18 @@
     setStadiumStatus('◎ 搵緊貓耳＋綠軌＋方格…', 'scan');
     var startLock = manualLock();
     setHint((startLock.square || startLock.rail)
-      ? '<b>手動位置為準，自動只會核對／微調。</b>' +
-        '想由貓耳重新自動對準，直接再撳「◎ 自動搵盤」。'
-      : '<b>自動偵測貓耳＋綠軌中…</b>成個 BX-10 入鏡、貓耳凹位向上、鏡頭定少少，' +
-        '會自動跟貓耳調整綠色加速帶同橙色方格。');
+      ? '<b>手動位置已鎖定為準，自動只會核對／微調，唔會移位或縮細。</b>' +
+        '想俾自動重新搵，請先撳「⟲ 方格／⟲ 軌道圈」重置解鎖。'
+      : '<b>自動偵測貓耳＋綠軌中…</b>成個 BX-10 入鏡、鏡頭定少少，' +
+        '會自動跟貓耳調整綠色加速帶同包晒膠蓋嘅橙色方格。');
     syncAlignUi();
     draw();
     var cap = captureGray(true);
     if (cap) autoAlignTick(cap);
   }
-  autoAlignBtn.addEventListener('click', function(){ startAutoAlign({ forceUnlock:true, autoStart:false }); });
+  autoAlignBtn.addEventListener('click', function(){ startAutoAlign({ autoStart:false }); });
   if (autoStadiumBtn) autoStadiumBtn.addEventListener('click', function(){
-    startAutoAlign({ forceUnlock:true, autoStart:false });
+    startAutoAlign({ autoStart:false });
   });
 
   /* ---- tap-the-four-corners fallback (like iPhone Measure):
@@ -25392,8 +25381,9 @@
      landing head is untouched. Outer coords. */
   function postTrimLaunchHead(path, frameCands, prior){
     if (!path || path.length < 12) return path;
-    /* Skip leading launcher/sleeve hand-sweep sightings before first clean contact */
-    if (frameCands && !(prior && prior.points && prior.points.length >= 4)){
+    /* Always skip leading launcher/sleeve hand-sweep sightings before first clean contact,
+       even when a live prior exists (never let a live prior freeze an upper hand anchor). */
+    if (frameCands){
       var hSkip = 0, ht0 = path[0].t;
       while (hSkip < path.length - 12 && path[hSkip].t - ht0 < 2.2){
         var hnd = path[hSkip], hfc = frameCands[hnd.fi];
@@ -25423,11 +25413,16 @@
       maxDisp = Math.max(maxDisp, Math.hypot(
         path[h2].nx - cx, path[h2].ny - cy));
     if (maxDisp > 0.26) return path; /* travelling head: real bey */
-    if (Math.hypot(cx, cy) < 0.76) return path; /* stall, not glare */
     var after = path[breakI + 1];
     var afterFc = frameCands ? frameCands[after.fi] : null;
-    if (Math.hypot(after.nx, after.ny) <= 0.95 &&
-        !postHandMass(afterFc)) return path;
+    /* Upper frozen anchor (launcher/glare hovering at cy < -0.18 before downward release):
+       must be trimmed even when inside r < 0.76, never kept as the landing point. */
+    var upperFrozenAnchor = (cy < -0.18 && maxDisp <= 0.22 && (after.ny - cy) >= 0.16);
+    if (!upperFrozenAnchor){
+      if (Math.hypot(cx, cy) < 0.76) return path; /* real on-disc stall, not glare */
+      if (Math.hypot(after.nx, after.ny) <= 0.95 &&
+          !postHandMass(afterFc)) return path;
+    }
     var priorPts = prior && prior.points &&
       prior.points.length >= 4 ? prior.points : null;
     var priorStart = priorPts ? priorPts[0].tSeg : null;
@@ -30671,8 +30666,13 @@
         manualCalibrated = false;
         autoCalibrate();
         if (state.cameraOn && !state.detecting && !state.demoRunning){
-          setHint('<b>轉咗方向，重新跟貓耳自動搵盤…（只轉框同加速帶，唔轉鏡頭）</b>');
-          startAutoAlign({ autoStart:false, forceUnlock:true });
+          if (hasManualLearnedFrame() && manualCalibrated){
+            setStadiumStatus('✓ 手動方格已鎖定為準 — 撳「開始偵測」先倒數同錄影', 'ok');
+            syncMainBtn();
+          } else {
+            setHint('<b>轉咗方向，重新跟貓耳自動搵盤…（只轉框同加速帶，唔轉鏡頭）</b>');
+            startAutoAlign({ autoStart:false });
+          }
         }
       } else {
         syncFrameCache();
@@ -31785,7 +31785,7 @@
   var quickAutoAlignBtn = document.getElementById('quickAutoAlignBtn');
   if (quickAutoAlignBtn){
     quickAutoAlignBtn.addEventListener('click', function(){
-      startAutoAlign({ forceUnlock:true, autoStart:false });
+      startAutoAlign({ autoStart:false });
     });
   }
 
@@ -31800,6 +31800,19 @@
     closeFrameFixModal: closeFrameFixModal,
     exportAuditPack: exportAuditPack,
     rotateOverlayTo: rotateOverlayTo,
+    manualLock: manualLock,
+    forgetLearnedFrame: forgetLearnedFrame,
+    forgetLearnedRail: forgetLearnedRail,
+    setManualSquareForTest: function(corners){
+      state.corners = normalizeCornerOrder(corners);
+      if (!learned.manual) learned.manual = {};
+      if (!learned.manual[state.orientPref]) learned.manual[state.orientPref] = {};
+      learned.manual[state.orientPref].square = true;
+      saveLearnedFrame('manual-test');
+      draw();
+    },
+    firstContactLanding: firstContactLanding,
+    updateCameraMotion: updateCameraMotion,
     getRailStage: function(){ return clampRailStage(state.railStage); },
     getCorners: function(){ return state.corners.map(function(c){ return { x:c.x, y:c.y }; }); },
     testAutoAlignImage: function(imgEl){
@@ -31819,7 +31832,6 @@
         green[i] = (g > 70) ? Math.max(0, Math.min(g - r, g - b)) : 0;
       }
       var cap = { gray:gray, color:color, green:green, W:W, H:H };
-      /* Temporarily inject video dimensions for videoNormToStage */
       var origW = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoWidth');
       var origH = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoHeight');
       Object.defineProperty(video, 'videoWidth', { value:vw, configurable:true });
@@ -31831,13 +31843,11 @@
           autoAlignBest = res;
           autoAlignLastCap = cap;
           autoAlignAutoStart = false;
-          if (!learned.manualLocks) learned.manualLocks = {};
-          learned.manualLocks[state.orientPref] = { square:false, rail:false };
           finishAutoAlign();
           cat = detectCatEar(cap, true);
         }
         return {
-          res: res ? { confidence: res.confidence, source: res.source, green: res.green ? { cx:res.green.cx, coverage:res.green.coverage, quality:res.green.quality, fitErr:res.green.fitErr, count:res.green.count } : null } : null,
+          res: res ? { confidence: res.confidence, source: res.source, manualKept: !!res.manualKept, green: res.green ? { cx:res.green.cx, coverage:res.green.coverage, quality:res.green.quality, fitErr:res.green.fitErr, count:res.green.count } : null } : null,
           cat: cat,
           railStage: clampRailStage(state.railStage),
           corners: state.corners,
